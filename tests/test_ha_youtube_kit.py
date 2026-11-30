@@ -1,0 +1,151 @@
+"""Unit tests for YouTube Watch Kit (ha_youtube_kit)."""
+from __future__ import annotations
+
+import ast
+import importlib.util
+import json
+import re
+import sys
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+COMP_DIR = ROOT / "custom_components" / "ha_youtube_kit"
+
+EXPECTED_TRANSLATIONS = [
+    "de.json",
+    "en.json",
+    "es.json",
+    "fr.json",
+    "it.json",
+    "ja.json",
+    "ko.json",
+    "nl.json",
+    "pt.json",
+    "zh-Hans.json",
+]
+
+
+def _load_mod(name: str, filename: str):
+    spec = importlib.util.spec_from_file_location(name, COMP_DIR / filename)
+    mod = importlib.util.module_from_spec(spec)
+    assert spec and spec.loader
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_manifest_hassfest_order_and_metadata() -> None:
+    manifest = json.loads((COMP_DIR / "manifest.json").read_text(encoding="utf-8"))
+    keys = list(manifest.keys())
+    assert keys[:2] == ["domain", "name"]
+    assert keys[2:] == sorted(keys[2:])
+    assert manifest["domain"] == "ha_youtube_kit"
+    assert manifest["name"] == "YouTube Watch Kit"
+    assert manifest["config_flow"] is True
+    for dep in ("frontend", "http", "panel_custom", "webhook", "websocket_api"):
+        assert dep in manifest["dependencies"]
+
+
+def test_translations_10_languages_parity() -> None:
+    strings = json.loads((COMP_DIR / "strings.json").read_text(encoding="utf-8"))
+    tdir = COMP_DIR / "translations"
+    assert sorted(p.name for p in tdir.glob("*.json")) == EXPECTED_TRANSLATIONS
+    en = json.loads((tdir / "en.json").read_text(encoding="utf-8"))
+    assert strings == en
+    for fname in EXPECTED_TRANSLATIONS:
+        d = json.loads((tdir / fname).read_text(encoding="utf-8"))
+        assert set(d.keys()) == set(en.keys()), fname
+
+
+def test_security_config_flow_reauth_and_no_pii() -> None:
+    cf = (COMP_DIR / "config_flow.py").read_text(encoding="utf-8")
+    assert "TextSelectorType.PASSWORD" in cf
+    assert "async_step_reauth" in cf
+    assert "default=current_cookies" not in cf
+    diag = (COMP_DIR / "diagnostics.py").read_text(encoding="utf-8")
+    assert "async_redact_data" in diag
+    # Verify no private IPs or real credentials in repo files
+    for p in list(COMP_DIR.glob("*.py")) + [ROOT / "README.md", ROOT / "README.en.md"]:
+        txt = p.read_text(encoding="utf-8")
+        assert not re.search(r"\b192\.168\.\d+\.\d+\b", txt), f"Private IP leaked in {p}"
+
+
+def test_all_python_modules_compile() -> None:
+    for py_file in COMP_DIR.glob("*.py"):
+        ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
+
+
+def test_brand_assets_rgba() -> None:
+    from PIL import Image
+
+    for fname, size in [("icon.png", (256, 256)), ("icon@2x.png", (512, 512))]:
+        with Image.open(COMP_DIR / "brand" / fname) as im:
+            assert im.size == size and im.mode == "RGBA"
+    with Image.open(COMP_DIR / "brand" / "logo.png") as im:
+        assert im.height == 256 and im.mode == "RGBA"
+
+
+def test_cookie_manager_parse_and_filter(tmp_path: Path) -> None:
+    cm_mod = _load_mod("ha_youtube_kit.cookie_manager", "cookie_manager.py")
+    valid_txt = (
+        "# Netscape HTTP Cookie File\n"
+        ".youtube.com\tTRUE\t/\tTRUE\t1999999999\tSID\tfake_sid_value\n"
+        ".example.com\tTRUE\t/\tTRUE\t1999999999\tTRACK\tignored\n"
+    )
+    jar = cm_mod.parse_cookie_text(valid_txt)
+    domains = {c.domain for c in jar}
+    assert ".youtube.com" in domains
+    assert ".example.com" not in domains
+
+    mgr = cm_mod.CookieManager(str(tmp_path / "cookies.txt"))
+    count = mgr.replace_from_text(valid_txt)
+    assert count == 1
+    assert mgr.has_auth_cookies() is True
+
+
+def test_storage_history_import_and_mass_drop_guard(tmp_path: Path) -> None:
+    # Prepare package namespace for relative import
+    pkg = type(sys)("ha_youtube_kit")
+    pkg.__path__ = [str(COMP_DIR)]
+    sys.modules["ha_youtube_kit"] = pkg
+    _load_mod("ha_youtube_kit.cookie_manager", "cookie_manager.py")
+    _load_mod("ha_youtube_kit.fetcher", "fetcher.py")
+    st_mod = _load_mod("ha_youtube_kit.storage", "storage.py")
+
+    store = st_mod.WatchHistoryStore(
+        str(tmp_path / "history.json"), str(tmp_path / "subs.json")
+    )
+    now = datetime(2026, 11, 30, 12, 0, 0)
+    assert store.add_video(
+        {"video_id": "abc12345678", "title": "Test Video", "channel": "Chan", "duration": "10:00"},
+        now,
+    ) is True
+    # Duplicate rejected
+    assert store.add_video(
+        {"video_id": "abc12345678", "title": "Test Video", "channel": "Chan", "duration": "10:00"},
+        now,
+    ) is False
+    # Shorts ignored
+    assert store.add_video(
+        {"video_id": "sh123456789", "title": "Short", "channel": "YouTube Shorts", "duration": "Shorts"},
+        now,
+    ) is False
+
+    # Import legacy yt_history.json
+    imp = store.import_history_dict(
+        {
+            "2026-11-29": [
+                {"video_id": "abc12345678", "title": "Dup", "channel": "Chan"},
+                {"video_id": "xyz98765432", "title": "Imported", "channel": "Chan2"},
+            ]
+        }
+    )
+    assert imp == {"added": 1, "skipped": 1}
+
+    # Subscription mass-drop protection (30 -> 5 must NOT record 25 removals immediately)
+    ch30 = [{"channel_name": f"Ch{i}"} for i in range(30)]
+    store.update_subscriptions(ch30, ["default"], now)
+    ch5 = [{"channel_name": f"Ch{i}"} for i in range(5)]
+    changes = store.update_subscriptions(ch5, ["default"], now)
+    assert changes == {}

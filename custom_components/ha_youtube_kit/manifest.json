@@ -1,0 +1,24 @@
+{
+  "domain": "ha_youtube_kit",
+  "name": "YouTube Watch Kit",
+  "codeowners": [
+    "@redchupa"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "webhook",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/redchupa/ha_youtube_kit",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/redchupa/ha_youtube_kit/issues",
+  "requirements": [
+    "requests>=2.31.0"
+  ],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

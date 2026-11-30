@@ -1,0 +1,86 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "设置 YouTube Watch Kit",
+        "description": "Optionally paste your Netscape cookies.txt now, or leave blank and upload the file from the sidebar panel after setup.",
+        "data": {
+          "cookies_text": "YouTube cookies.txt content (optional)",
+          "scan_interval": "History poll interval (seconds)",
+          "fetch_recommended": "Fetch recommended videos",
+          "scan_all_channels": "Scan all channels (including brand accounts)",
+          "notify_cookie_invalid": "Create Repair alert when cookies expire"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Update YouTube Cookies",
+        "description": "Your YouTube session has expired. Paste fresh Netscape cookies.txt content to resume tracking.",
+        "data": {
+          "cookies_text": "YouTube cookies.txt content"
+        }
+      }
+    },
+    "error": {
+      "invalid_cookies": "Invalid Netscape cookies.txt format or missing YouTube login cookies."
+    },
+    "abort": {
+      "already_configured": "YouTube Watch Kit is already configured.",
+      "reauth_successful": "YouTube cookies updated successfully."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "YouTube Watch Kit 选项",
+        "description": "Leave cookies blank to keep your existing session. You can also upload a cookies.txt file directly from the sidebar panel.",
+        "data": {
+          "cookies_text": "New YouTube cookies.txt content (optional)",
+          "scan_interval": "History poll interval (seconds)",
+          "duplicate_minutes": "Duplicate suppression window (minutes)",
+          "fetch_recommended": "Fetch recommended videos",
+          "scan_interval_recommended": "Recommended videos refresh interval (seconds)",
+          "scan_all_channels": "Scan all channels (including brand accounts)",
+          "notify_cookie_invalid": "Create Repair alert when cookies expire"
+        }
+      }
+    },
+    "error": {
+      "invalid_cookies": "Invalid Netscape cookies.txt format or missing YouTube login cookies."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_watched": {
+        "name": "最近观看"
+      },
+      "today_watched": {
+        "name": "今日观看"
+      },
+      "monthly_watched": {
+        "name": "本月观看"
+      },
+      "subscriptions": {
+        "name": "订阅频道"
+      },
+      "recommended": {
+        "name": "推荐视频"
+      }
+    },
+    "binary_sensor": {
+      "cookies_valid": {
+        "name": "Cookie 有效"
+      }
+    },
+    "button": {
+      "refresh_recommended": {
+        "name": "刷新推荐"
+      }
+    }
+  },
+  "issues": {
+    "cookie_invalid": {
+      "title": "YouTube cookies require update",
+      "description": "YouTube session is invalid ({reason}). Open YouTube Watch Kit in the sidebar and click Update Cookies to upload fresh Netscape cookies."
+    }
+  }
+}

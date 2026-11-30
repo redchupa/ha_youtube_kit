@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YouTube Watch Kit</title>
+<style>
+  :root, .yt-root[data-theme="dark"] {
+    --bg: #121318;
+    --surface: #1b1d26;
+    --surface-2: #242733;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #f1f5f9;
+    --text-2: #94a3b8;
+    --accent: #e11d48;
+    --accent-soft: rgba(225, 29, 72, 0.16);
+    --blue: #3b82f6;
+    --success: #22c55e;
+    --success-soft: rgba(34, 197, 94, 0.16);
+    --danger: #ef4444;
+    --danger-soft: rgba(239, 68, 68, 0.16);
+    --radius: 12px;
+  }
+  .yt-root[data-theme="light"] {
+    --bg: #f5f6fa;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --border: rgba(15, 23, 42, 0.10);
+    --text: #0f172a;
+    --text-2: #475569;
+    --accent: #be123c;
+    --accent-soft: rgba(190, 18, 60, 0.10);
+    --blue: #2563eb;
+    --success: #16a34a;
+    --success-soft: rgba(22, 163, 74, 0.12);
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, 0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  .yt-root {
+    font-family: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  .yt-header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 12px 20px; display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap; position: sticky; top: 0; z-index: 50;
+  }
+  .yt-brand { display: flex; align-items: center; gap: 10px; }
+  .yt-brand-icon {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, #581b24, #8b2e3b);
+    color: #f8f5ee; display: flex; align-items: center; justify-content: center; font-weight: 800;
+  }
+  .yt-title { font-size: 17px; font-weight: 700; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+    border-radius: 999px; font-size: 12px; font-weight: 600;
+  }
+  .pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .pill.ok { background: var(--success-soft); color: var(--success); }
+  .pill.err { background: var(--danger-soft); color: var(--danger); }
+  .pill.muted { background: var(--surface-2); color: var(--text-2); }
+  .yt-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn, .sel {
+    padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-size: 12px; font-weight: 600;
+    cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--accent); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-attn { border-color: var(--danger); color: var(--danger); }
+
+  .yt-main { max-width: 960px; margin: 0 auto; padding: 20px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; }
+  .tab {
+    padding: 8px 15px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--text-2); font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .banner {
+    padding: 10px 14px; border-radius: 9px; margin-bottom: 14px; font-size: 13px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text-2);
+  }
+  .banner.ok { background: var(--success-soft); color: var(--success); border-color: transparent; }
+  .banner.err { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+
+  .date-group { margin-bottom: 14px; }
+  .date-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 15px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; cursor: pointer; user-select: none; font-weight: 600; font-size: 13.5px;
+  }
+  .date-group.collapsed .date-content { display: none; }
+  .date-content { padding-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+
+  .video {
+    display: flex; gap: 14px; padding: 11px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px; align-items: center;
+  }
+  .video img { width: 120px; height: 68px; object-fit: cover; border-radius: 6px; flex-shrink: 0; background: var(--surface-2); }
+  .video-info { flex: 1; min-width: 0; }
+  .video-title { font-size: 14px; font-weight: 600; color: var(--text); text-decoration: none; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .video-title:hover { color: var(--accent); text-decoration: underline; }
+  .video-meta { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+
+  .cal-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; max-width: 440px; }
+  .cal-wd { text-align: center; font-size: 11.5px; color: var(--text-2); padding: 4px 0; font-weight: 600; }
+  .cal-day {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    min-height: 48px; padding: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .cal-day.empty { background: transparent; border-color: transparent; }
+  .cal-day.has { cursor: pointer; border-color: var(--accent-soft); }
+  .cal-day.has:hover { border-color: var(--accent); }
+  .cal-day-num { font-size: 11px; color: var(--text-2); }
+  .cal-day-cnt { font-size: 15px; font-weight: 800; color: var(--accent); }
+  .cal-detail { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+
+  .sub-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .sub-card {
+    display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  }
+  .sub-card img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: var(--surface-2); }
+  .sub-name { font-size: 13.5px; font-weight: 600; color: var(--text); text-decoration: none; }
+  .sub-name:hover { color: var(--accent); }
+  .sub-meta { font-size: 11.5px; color: var(--text-2); margin-top: 2px; }
+
+  .chg-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  .chg-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .chip { padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+  .chip.add { background: var(--success-soft); color: var(--success); }
+  .chip.rem { background: var(--danger-soft); color: var(--danger); }
+
+  .empty-state { text-align: center; padding: 40px 16px; color: var(--text-2); font-size: 13.5px; }
+
+  .modal-bg {
+    display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65);
+    z-index: 200; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; padding: 20px;
+  }
+  .modal h3 { font-size: 16px; margin-bottom: 8px; }
+  .modal ol { padding-left: 20px; font-size: 12.5px; color: var(--text-2); line-height: 1.6; margin: 8px 0 12px; }
+  .modal textarea {
+    width: 100%; min-height: 130px; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 9px;
+    font-family: ui-monospace, monospace; font-size: 12px;
+  }
+  .modal-foot { display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .modal-msg { margin-top: 10px; font-size: 12.5px; min-height: 18px; }
+  .modal-msg.ok { color: var(--success); }
+  .modal-msg.err { color: var(--danger); }
+  .tools-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+  @media (max-width: 600px) {
+    .yt-main { padding: 14px; }
+    .video img { width: 96px; height: 54px; }
+  }
+</style>
+</head>
+<body>
+<div class="yt-root" id="ytRoot" data-theme="dark">
+  <div class="yt-header">
+    <div class="yt-brand">
+      <div class="yt-brand-icon">▶</div>
+      <span class="yt-title" id="t-title">YouTube Watch Kit</span>
+      <span class="pill muted" id="cookiePill">Checking...</span>
+    </div>
+    <div class="yt-actions">
+      <select class="sel" id="langSel" onchange="ytSetLang(this.value)" aria-label="Language">
+        <option value="ko">한국어</option>
+        <option value="en">English</option>
+        <option value="ja">日本語</option>
+        <option value="zh">中文</option>
+        <option value="de">Deutsch</option>
+        <option value="fr">Français</option>
+        <option value="es">Español</option>
+        <option value="pt">Português</option>
+        <option value="it">Italiano</option>
+        <option value="nl">Nederlands</option>
+      </select>
+      <button class="btn" id="btnCookie" style="display:none" onclick="ytOpenCookieModal()">Update Cookies</button>
+      <button class="btn" id="btnImport" style="display:none" onclick="ytOpenToolsModal()">Backup / Import</button>
+    </div>
+  </div>
+
+  <div class="yt-main">
+    <div class="tabs">
+      <button class="tab active" data-tab="daily" onclick="ytSwitchTab('daily', this)" id="tab-daily">Daily History</button>
+      <button class="tab" data-tab="monthly" onclick="ytSwitchTab('monthly', this)" id="tab-monthly">Monthly Calendar</button>
+      <button class="tab" data-tab="subs" onclick="ytSwitchTab('subs', this)" id="tab-subs">Subscriptions</button>
+      <button class="tab" data-tab="changes" onclick="ytSwitchTab('changes', this)" id="tab-changes">Sub Changes</button>
+      <button class="tab" data-tab="rec" onclick="ytSwitchTab('rec', this)" id="tab-rec" style="display:none">Recommended</button>
+    </div>
+
+    <div class="panel active" id="p-daily">
+      <div class="banner" id="statusBanner">Loading...</div>
+      <div id="dailyList"></div>
+    </div>
+
+    <div class="panel" id="p-monthly">
+      <div class="cal-row">
+        <select class="sel" id="monthSel" onchange="ytRenderCalendar()"></select>
+        <span id="monthSummary" style="font-size:13px;color:var(--text-2)"></span>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div class="cal-detail" id="calDetail" style="display:none"></div>
+    </div>
+
+    <div class="panel" id="p-subs">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <span id="subsCount" style="font-size:13px;color:var(--text-2)"></span>
+        <button class="btn" id="btnSubSort" onclick="ytToggleSubSort()">Default</button>
+      </div>
+      <div id="subsList"></div>
+    </div>
+
+    <div class="panel" id="p-changes">
+      <div id="changesList"></div>
+    </div>
+
+    <div class="panel" id="p-rec">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+        <span id="recCooldown" style="font-size:12.5px;color:var(--text-2)"></span>
+        <button class="btn btn-primary" id="btnRecRefresh" onclick="ytRefreshRec()">Refresh</button>
+      </div>
+      <div id="recList"></div>
+    </div>
+  </div>
+
+  <!-- Cookie Upload Modal -->
+  <div class="modal-bg" id="cookieModal">
+    <div class="modal">
+      <h3 id="cm-title">Update YouTube Cookies</h3>
+      <p id="cm-desc" style="font-size:12.5px;color:var(--text-2)"></p>
+      <ol id="cm-steps"></ol>
+      <textarea id="cookieInput" placeholder="# Netscape HTTP Cookie File" spellcheck="false" autocomplete="off"></textarea>
+      <div class="modal-foot">
+        <input type="file" id="cookieFile" accept=".txt,text/plain" style="margin-right:auto;font-size:12px;color:var(--text-2)" onchange="ytReadCookieFile(event)">
+        <button class="btn" onclick="ytCloseModal('cookieModal')" id="cm-close">Close</button>
+        <button class="btn btn-primary" onclick="ytSaveCookies()" id="cm-save">Save & Verify</button>
+      </div>
+      <div class="modal-msg" id="cookieMsg"></div>
+      <div id="cookieMeta" style="font-size:11.5px;color:var(--text-2);margin-top:6px"></div>
+    </div>
+  </div>
+
+  <!-- Backup / Import & Webhook Modal -->
+  <div class="modal-bg" id="toolsModal">
+    <div class="modal">
+      <h3 id="tm-title">History Migration & Webhook</h3>
+      <p id="tm-desc" style="font-size:12.5px;color:var(--text-2);margin-bottom:12px"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="ytTriggerImport()" id="tm-import">Import yt_history.json</button>
+        <button class="btn" onclick="ytExportHistory()" id="tm-export">Export history.json</button>
+        <input type="file" id="histFile" accept="application/json" style="display:none" onchange="ytHandleImportFile(event)">
+      </div>
+      <div class="modal-msg" id="toolsMsg"></div>
+      <div class="tools-row" id="webhookBox" style="display:none;flex-direction:column;">
+        <strong style="font-size:12.5px">Userscript Webhook Path</strong>
+        <code id="webhookPath" style="font-size:11.5px;background:var(--bg);padding:8px;border-radius:6px;word-break:break-all;border:1px solid var(--border)"></code>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" onclick="ytCloseModal('toolsModal')">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const LS_LANG = 'ha_youtube_kit.lang';
+  let state = {};
+  let subSortByCount = false;
+  let selectedDay = null;
+  let cooldownTimer = null;
+
+  const I18N = {
+    ko: {
+      title: 'YouTube Watch Kit', ok: '쿠키 연결됨', err: '쿠키 만료/없음', checking: '확인 중...',
+      btnCookie: '쿠키 업데이트', btnTools: '백업 / 이전',
+      tabDaily: '일별 기록', tabMonthly: '월별 달력', tabSubs: '구독 채널', tabChanges: '월별 구독', tabRec: '추천 영상',
+      sortDefault: '이름 순', sortSubs: '구독자 많은 순', refresh: '새로고침',
+      noHistory: '아직 시청 기록이 없습니다. 쿠키를 등록하고 YouTube를 시청하면 자동 기록됩니다.',
+      invalidNotice: '쿠키가 유효하지 않습니다. 우측 상단 [쿠키 업데이트]에서 새 cookies.txt를 등록해 주세요.',
+      summary: (d, v) => d + '일치 기록 · 총 ' + v + '개 영상',
+      cmTitle: 'YouTube 쿠키 업데이트',
+      cmDesc: '한 번 등록하면 약 10분마다 Google 쿠키를 자동 갱신합니다. 오래 유지하려면 시크릿 창을 사용하세요.',
+      cmSteps: [
+        '브라우저 시크릿 창을 열고 YouTube에 로그인합니다.',
+        'Get cookies.txt LOCALLY 확장으로 youtube.com 쿠키를 내보냅니다.',
+        '내보낸 직후 시크릿 창을 바로 닫습니다.',
+        '아래에서 파일을 선택하거나 내용을 붙여넣고 저장합니다.',
+      ],
+      save: '저장 및 확인', close: '닫기',
+      tmTitle: '기존 애드온 기록 이전 및 웹훅',
+      tmDesc: '기존 youtube_monitoring_addon의 yt_history.json 파일을 그대로 불러와 중복 없이 병합할 수 있습니다.',
+      tmImport: 'yt_history.json 가져오기', tmExport: 'history.json 내보내기',
+      noSubs: '구독 채널 정보가 없습니다.', noChanges: '월별 구독 변동 내역이 아직 없습니다.',
+      noRec: '추천 영상이 아직 없습니다.', added: '신규 구독', removed: '구독 취소',
+      weekdays: ['일','월','화','수','목','금','토'],
+      cooldown: s => s >= 60 ? Math.ceil(s / 60) + '분 후 다시 요청 가능' : s + '초 후 다시 요청 가능',
+    },
+    en: {
+      title: 'YouTube Watch Kit', ok: 'Cookies OK', err: 'Cookies Invalid', checking: 'Checking...',
+      btnCookie: 'Update Cookies', btnTools: 'Backup / Import',
+      tabDaily: 'Daily History', tabMonthly: 'Monthly Calendar', tabSubs: 'Subscriptions', tabChanges: 'Sub Changes', tabRec: 'Recommended',
+      sortDefault: 'Alphabetical', sortSubs: 'Most Subscribers', refresh: 'Refresh',
+      noHistory: 'No watch history yet. Upload cookies and watch a video on YouTube.',
+      invalidNotice: 'Cookies are invalid or missing. Click [Update Cookies] to upload a fresh cookies.txt.',
+      summary: (d, v) => d + ' days · ' + v + ' videos',
+      cmTitle: 'Update YouTube Cookies',
+      cmDesc: 'Once uploaded, cookies rotate automatically every ~10 minutes. Use an Incognito window for long-lived sessions.',
+      cmSteps: [
+        'Open a browser Incognito/Private window and sign in to YouTube.',
+        'Export youtube.com cookies with Get cookies.txt LOCALLY.',
+        'Close the Incognito window immediately after exporting.',
+        'Select the file or paste the contents below and click Save.',
+      ],
+      save: 'Save & Verify', close: 'Close',
+      tmTitle: 'Add-on History Migration & Webhook',
+      tmDesc: 'Import your existing yt_history.json from youtube_monitoring_addon without duplicates, or export a backup.',
+      tmImport: 'Import yt_history.json', tmExport: 'Export history.json',
+      noSubs: 'No subscriptions loaded yet.', noChanges: 'No subscription changes recorded yet.',
+      noRec: 'No recommended videos yet.', added: 'Subscribed', removed: 'Unsubscribed',
+      weekdays: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+      cooldown: s => s >= 60 ? 'Available in ' + Math.ceil(s / 60) + 'm' : 'Available in ' + s + 's',
+    },
+    ja: {
+      title: 'YouTube Watch Kit', ok: 'Cookie 有効', err: 'Cookie 無効', checking: '確認中...',
+      btnCookie: 'Cookie 更新', btnTools: 'バックアップ / 移行',
+      tabDaily: '日別履歴', tabMonthly: '月別カレンダー', tabSubs: '登録チャンネル', tabChanges: '登録変動', tabRec: 'おすすめ',
+      sortDefault: '名前順', sortSubs: '登録者数順', refresh: '更新',
+      noHistory: '視聴履歴がまだありません。', invalidNotice: 'Cookie が無効です。[Cookie 更新] から新しい cookies.txt を登録してください。',
+      summary: (d, v) => d + '日分 · ' + v + '本', cmTitle: 'YouTube Cookie 更新',
+      cmDesc: '登録後は約10分ごとに自動更新されます。シークレットウィンドウでのエクスポートを推奨します。',
+      cmSteps: ['シークレットウィンドウで YouTube にログイン', 'Get cookies.txt LOCALLY でエクスポート', 'エクスポート後すぐウィンドウを閉じる', '下に貼り付けて保存'],
+      save: '保存して確認', close: '閉じる', tmTitle: '履歴インポート & Webhook',
+      tmDesc: '既存アドオンの yt_history.json を重複なしで取り込めます。',
+      tmImport: 'yt_history.json インポート', tmExport: 'history.json エクスポート',
+      noSubs: '登録チャンネル情報がありません。', noChanges: '登録変動履歴はありません。',
+      noRec: 'おすすめ動画はありません。', added: '新規登録', removed: '登録解除',
+      weekdays: ['日','月','火','水','木','金','土'],
+      cooldown: s => s >= 60 ? Math.ceil(s / 60) + '分後に再実行可能' : s + '秒後に再実行可能',
+    },
+    zh: {
+      title: 'YouTube Watch Kit', ok: 'Cookie 有效', err: 'Cookie 无效', checking: '检查中...',
+      btnCookie: '更新 Cookie', btnTools: '备份 / 导入',
+      tabDaily: '每日记录', tabMonthly: '月度日历', tabSubs: '订阅频道', tabChanges: '订阅变动', tabRec: '推荐视频',
+      sortDefault: '默认排序', sortSubs: '按订阅数', refresh: '刷新',
+      noHistory: '暂无观看记录。', invalidNotice: 'Cookie 无效，请点击右上角 [更新 Cookie] 上传。',
+      summary: (d, v) => d + ' 天 · ' + v + ' 个视频', cmTitle: '更新 YouTube Cookie',
+      cmDesc: '上传后每 10 分钟自动续期，建议使用无痕窗口导出。',
+      cmSteps: ['打开无痕窗口登录 YouTube', '使用 Get cookies.txt LOCALLY 导出', '立即关闭无痕窗口', '选择文件或粘贴后保存'],
+      save: '保存并验证', close: '关闭', tmTitle: '历史迁移与 Webhook',
+      tmDesc: '可直接导入旧插件的 yt_history.json 并自动去重。',
+      tmImport: '导入 yt_history.json', tmExport: '导出 history.json',
+      noSubs: '暂无订阅频道数据。', noChanges: '暂无订阅变动记录。',
+      noRec: '暂无推荐视频。', added: '新增订阅', removed: '取消订阅',
+      weekdays: ['日','一','二','三','四','五','六'],
+      cooldown: s => s >= 60 ? Math.ceil(s / 60) + ' 分钟后可用' : s + ' 秒后可用',
+    },
+  };
+  ['de','fr','es','pt','it','nl'].forEach(function(c) { I18N[c] = I18N.en; });
+
+  function detectLang() {
+    try { const s = localStorage.getItem(LS_LANG); if (s && I18N[s]) return s; } catch (_) {}
+    const raw = ((window.__ytKitHass && window.__ytKitHass.language) || navigator.language || 'en').toLowerCase().split('-')[0];
+    return I18N[raw] ? raw : 'en';
+  }
+  let lang = detectLang();
+  function L() { return I18N[lang] || I18N.en; }
+  function $el(id) { return window.__ytKitPanel ? window.__ytKitPanel.querySelector('#' + id) : document.getElementById(id); }
+  function $all(s) { return (window.__ytKitPanel || document).querySelectorAll(s); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function applyTheme() {
+    const h = window.__ytKitHass;
+    const dark = h && h.themes && typeof h.themes.darkMode === 'boolean'
+      ? h.themes.darkMode
+      : !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+    const root = $el('ytRoot');
+    if (root) root.setAttribute('data-theme', dark ? 'dark' : 'light');
+  }
+  window.__ytKitOnHassUpdate = applyTheme;
+
+  function applyI18n() {
+    const t = L();
+    $el('langSel').value = lang;
+    $el('t-title').textContent = t.title;
+    $el('btnCookie').textContent = t.btnCookie;
+    $el('btnTools').textContent = t.btnTools;
+    $el('tab-daily').textContent = t.tabDaily;
+    $el('tab-monthly').textContent = t.tabMonthly;
+    $el('tab-subs').textContent = t.tabSubs;
+    $el('tab-changes').textContent = t.tabChanges;
+    $el('tab-rec').textContent = t.tabRec;
+    $el('btnRecRefresh').textContent = t.refresh;
+    $el('cm-title').textContent = t.cmTitle;
+    $el('cm-desc').textContent = t.cmDesc;
+    $el('cm-steps').innerHTML = t.cmSteps.map(s => '<li>' + esc(s) + '</li>').join('');
+    $el('cm-save').textContent = t.save;
+    $el('cm-close').textContent = t.close;
+    $el('tm-title').textContent = t.tmTitle;
+    $el('tm-desc').textContent = t.tmDesc;
+    $el('tm-import').textContent = t.tmImport;
+    $el('tm-export').textContent = t.tmExport;
+  }
+
+  window.ytSetLang = function(code) {
+    lang = I18N[code] ? code : 'en';
+    try { localStorage.setItem(LS_LANG, lang); } catch (_) {}
+    applyI18n();
+    renderAll();
+  };
+
+  /* WebSocket */
+  let ws = null, msgId = 1, pending = {};
+  async function ensureWS() {
+    if (ws && ws.readyState === WebSocket.OPEN) return;
+    const token = await window.__ytKitGetToken();
+    return new Promise(function(resolve, reject) {
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      ws = new WebSocket(proto + '://' + location.host + '/api/websocket');
+      ws.onmessage = function(e) {
+        const msg = JSON.parse(e.data);
+        if (msg.type === 'auth_required') ws.send(JSON.stringify({ type: 'auth', access_token: token }));
+        else if (msg.type === 'auth_ok') resolve();
+        else if (msg.type === 'auth_invalid') reject(new Error('HA auth failed'));
+        else if (msg.id && pending[msg.id]) { const cb = pending[msg.id]; delete pending[msg.id]; cb(msg); }
+      };
+      ws.onerror = function() { reject(new Error('WebSocket error')); };
+      ws.onclose = function() { ws = null; };
+    });
+  }
+  async function wsCall(payload) {
+    await ensureWS();
+    return new Promise(function(resolve, reject) {
+      const id = msgId++;
+      pending[id] = function(msg) {
+        if (msg.success === false && msg.error) reject(new Error(msg.error.message || 'Error'));
+        else resolve(msg.result);
+      };
+      ws.send(JSON.stringify(Object.assign({}, payload, { id: id })));
+    });
+  }
+
+  async function loadData() {
+    try {
+      state = await wsCall({ type: 'ha_youtube_kit/get_state' });
+      renderAll();
+    } catch (err) {
+      $el('statusBanner').className = 'banner err';
+      $el('statusBanner').textContent = err.message;
+    }
+  }
+
+  function videoRow(v) {
+    const thumb = v.thumbnail || ('https://img.youtube.com/vi/' + esc(v.video_id) + '/hqdefault.jpg');
+    const url = v.url || ('https://www.youtube.com/watch?v=' + esc(v.video_id));
+    const ts = v.timestamp ? new Date(v.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    return '<div class="video">'
+      + '<img src="' + esc(thumb) + '" loading="lazy" alt="">'
+      + '<div class="video-info">'
+      +   '<a class="video-title" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(v.title || 'N/A') + '</a>'
+      +   '<div class="video-meta">' + esc(v.channel || 'N/A') + (v.duration && v.duration !== 'N/A' ? ' · ' + esc(v.duration) : '') + (ts ? ' · ' + esc(ts) : '') + '</div>'
+      + '</div></div>';
+  }
+
+  function renderAll() {
+    const t = L();
+    const pill = $el('cookiePill');
+    const ok = !!state.cookies_valid;
+    pill.className = 'pill ' + (ok ? 'ok' : 'err');
+    pill.textContent = ok ? t.ok : t.err;
+
+    $el('btnCookie').style.display = state.is_admin ? 'inline-block' : 'none';
+    $el('btnCookie').className = ok ? 'btn' : 'btn btn-attn';
+    $el('btnImport').style.display = state.is_admin ? 'inline-block' : 'none';
+    $el('tab-rec').style.display = state.fetch_recommended ? 'inline-block' : 'none';
+
+    if (state.webhook_path) {
+      $el('webhookBox').style.display = 'flex';
+      $el('webhookPath').textContent = location.origin + state.webhook_path;
+    }
+
+    renderDaily();
+    renderMonthOptions();
+    ytRenderCalendar();
+    renderSubs();
+    renderChanges();
+    renderRec();
+  }
+
+  function renderDaily() {
+    const t = L();
+    const byDate = state.by_date || {};
+    const days = Object.keys(byDate).sort().reverse();
+    const total = days.reduce(function(acc, d) { return acc + (byDate[d] || []).length; }, 0);
+    const banner = $el('statusBanner');
+    if (!state.cookies_valid) {
+      banner.className = 'banner err';
+      banner.textContent = t.invalidNotice;
+    } else {
+      banner.className = 'banner ok';
+      banner.textContent = t.summary(days.length, total);
+    }
+    const list = $el('dailyList');
+    if (!days.length) {
+      list.innerHTML = '<div class="empty-state">' + esc(t.noHistory) + '</div>';
+      return;
+    }
+    list.innerHTML = days.map(function(day, idx) {
+      const entries = byDate[day] || [];
+      return '<div class="date-group' + (idx > 2 ? ' collapsed' : '') + '">'
+        + '<div class="date-header" onclick="this.parentElement.classList.toggle(\'collapsed\')">'
+        +   '<span>' + esc(day) + '</span><span>' + entries.length + '</span>'
+        + '</div>'
+        + '<div class="date-content">' + entries.map(videoRow).join('') + '</div>'
+        + '</div>';
+    }).join('');
+  }
+
+  function renderMonthOptions() {
+    const sel = $el('monthSel');
+    const months = Object.keys(state.monthly_stats || {}).sort().reverse();
+    const cur = sel.value;
+    if (!months.length) {
+      const now = new Date();
+      const ym = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+      sel.innerHTML = '<option value="' + ym + '">' + ym + '</option>';
+      return;
+    }
+    sel.innerHTML = months.map(function(m) { return '<option value="' + esc(m) + '">' + esc(m) + ' (' + state.monthly_stats[m] + ')</option>'; }).join('');
+    if (cur && months.includes(cur)) sel.value = cur;
+  }
+
+  window.ytRenderCalendar = function() {
+    const t = L();
+    const ym = $el('monthSel').value;
+    if (!ym) return;
+    const parts = ym.split('-');
+    const y = Number(parts[0]), mo = Number(parts[1]);
+    const firstDay = new Date(y, mo - 1, 1).getDay();
+    const daysInMonth = new Date(y, mo, 0).getDate();
+    const byDate = state.by_date || {};
+
+    let html = t.weekdays.map(function(w) { return '<div class="cal-wd">' + esc(w) + '</div>'; }).join('');
+    for (let i = 0; i < firstDay; i++) html += '<div class="cal-day empty"></div>';
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = ym + '-' + String(d).padStart(2, '0');
+      const cnt = (byDate[key] || []).length;
+      html += '<div class="cal-day' + (cnt ? ' has' : '') + '"' + (cnt ? ' onclick="ytShowCalDay(\'' + key + '\')"' : '') + '>'
+        + '<span class="cal-day-num">' + d + '</span>'
+        + (cnt ? '<span class="cal-day-cnt">' + cnt + '</span>' : '')
+        + '</div>';
+    }
+    $el('calGrid').innerHTML = html;
+    $el('monthSummary').textContent = (state.monthly_stats && state.monthly_stats[ym]) ? (state.monthly_stats[ym] + ' videos') : '';
+    if (selectedDay && selectedDay.startsWith(ym)) ytShowCalDay(selectedDay);
+    else $el('calDetail').style.display = 'none';
+  };
+
+  window.ytShowCalDay = function(key) {
+    selectedDay = key;
+    const entries = (state.by_date && state.by_date[key]) || [];
+    const box = $el('calDetail');
+    box.style.display = 'block';
+    box.innerHTML = '<h4 style="margin-bottom:10px;font-size:13.5px;color:var(--text-2)">' + esc(key) + ' (' + entries.length + ')</h4>'
+      + '<div style="display:flex;flex-direction:column;gap:8px">' + entries.map(videoRow).join('') + '</div>';
+  };
+
+  function renderSubs() {
+    const t = L();
+    const subs = state.subscriptions || {};
+    const channels = (subs.channels || []).slice();
+    $el('btnSubSort').textContent = subSortByCount ? t.sortSubs : t.sortDefault;
+    $el('subsCount').textContent = channels.length ? (channels.length + ' channels') : '';
+    if (!channels.length) {
+      $el('subsList').innerHTML = '<div class="empty-state">' + esc(t.noSubs) + '</div>';
+      return;
+    }
+    if (subSortByCount) channels.sort(function(a, b) { return (b.subscriber_count || 0) - (a.subscriber_count || 0); });
+    $el('subsList').innerHTML = '<div class="sub-grid">' + channels.map(function(c) {
+      return '<div class="sub-card">'
+        + '<img src="' + esc(c.thumbnail || '') + '" loading="lazy" alt="">'
+        + '<div style="min-width:0;flex:1">'
+        +   '<a class="sub-name" href="' + esc(c.channel_url || '#') + '" target="_blank" rel="noopener">' + esc(c.channel_name) + '</a>'
+        +   '<div class="sub-meta">' + esc(c.subscriber_count_text || c.handle || '') + '</div>'
+        + '</div></div>';
+    }).join('') + '</div>';
+  }
+  window.ytToggleSubSort = function() { subSortByCount = !subSortByCount; renderSubs(); };
+
+  function renderChanges() {
+    const t = L();
+    const chg = state.monthly_subscription_changes || {};
+    const months = Object.keys(chg).sort().reverse();
+    if (!months.length) {
+      $el('changesList').innerHTML = '<div class="empty-state">' + esc(t.noChanges) + '</div>';
+      return;
+    }
+    $el('changesList').innerHTML = months.map(function(m) {
+      const add = chg[m].added || [], rem = chg[m].removed || [];
+      return '<div class="chg-card"><strong>' + esc(m) + '</strong>'
+        + (add.length ? '<div style="margin-top:8px;font-size:12px;color:var(--text-2)">' + esc(t.added) + ' (' + add.length + ')</div><div class="chg-list">' + add.map(x => '<span class="chip add">+ ' + esc(x) + '</span>').join('') + '</div>' : '')
+        + (rem.length ? '<div style="margin-top:8px;font-size:12px;color:var(--text-2)">' + esc(t.removed) + ' (' + rem.length + ')</div><div class="chg-list">' + rem.map(x => '<span class="chip rem">- ' + esc(x) + '</span>').join('') + '</div>' : '')
+        + '</div>';
+    }).join('');
+  }
+
+  function renderRec() {
+    const t = L();
+    const list = state.recommended || [];
+    $el('recList').innerHTML = list.length
+      ? '<div style="display:flex;flex-direction:column;gap:8px">' + list.map(videoRow).join('') + '</div>'
+      : '<div class="empty-state">' + esc(t.noRec) + '</div>';
+    updateCooldownUI();
+  }
+
+  function updateCooldownUI() {
+    if (cooldownTimer) { clearInterval(cooldownTimer); cooldownTimer = null; }
+    const availAt = state.recommended_refresh_available_at || 0;
+    const tick = function() {
+      const rem = Math.max(0, Math.ceil(availAt - Date.now() / 1000));
+      const btn = $el('btnRecRefresh'), lbl = $el('recCooldown');
+      if (!btn || !lbl) return;
+      if (rem > 0) { btn.disabled = true; lbl.textContent = L().cooldown(rem); }
+      else { btn.disabled = false; lbl.textContent = ''; if (cooldownTimer) { clearInterval(cooldownTimer); cooldownTimer = null; } }
+    };
+    tick();
+    cooldownTimer = setInterval(tick, 1000);
+  }
+
+  window.ytRefreshRec = async function() {
+    const btn = $el('btnRecRefresh');
+    btn.disabled = true;
+    try {
+      const res = await wsCall({ type: 'ha_youtube_kit/refresh_recommended' });
+      state.recommended = res.recommended || [];
+      state.recommended_refresh_available_at = Math.floor(Date.now() / 1000) + (res.retry_after || 0);
+      renderRec();
+    } catch (err) {
+      $el('recCooldown').textContent = err.message;
+    }
+  };
+
+  window.ytSwitchTab = function(tab, btn) {
+    $all('.tab').forEach(b => b.classList.remove('active'));
+    $all('.panel').forEach(p => p.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const p = $el('p-' + tab);
+    if (p) p.classList.add('active');
+  };
+
+  window.ytOpenCookieModal = function() {
+    $el('cookieInput').value = '';
+    $el('cookieMsg').textContent = '';
+    const m = state.cookie_maintenance || {};
+    $el('cookieMeta').textContent = m.cookie_count ? ('Stored cookies: ' + m.cookie_count + (m.last_rotate_message ? ' · rotate: ' + m.last_rotate_message : '')) : '';
+    $el('cookieModal').classList.add('open');
+  };
+  window.ytOpenToolsModal = function() {
+    $el('toolsMsg').textContent = '';
+    $el('toolsModal').classList.add('open');
+  };
+  window.ytCloseModal = function(id) { $el(id).classList.remove('open'); };
+
+  window.ytReadCookieFile = async function(e) {
+    const f = e.target.files && e.target.files[0];
+    if (f) $el('cookieInput').value = await f.text();
+  };
+
+  window.ytSaveCookies = async function() {
+    const text = ($el('cookieInput').value || '').trim();
+    const msg = $el('cookieMsg');
+    if (!text) { msg.className = 'modal-msg err'; msg.textContent = 'Empty cookies'; return; }
+    $el('cm-save').disabled = true;
+    msg.className = 'modal-msg';
+    msg.textContent = '...';
+    try {
+      const res = await wsCall({ type: 'ha_youtube_kit/upload_cookies', cookies: text });
+      msg.className = 'modal-msg ' + (res.cookies_valid ? 'ok' : 'err');
+      msg.textContent = (res.cookies_valid ? 'OK (' : 'Saved but logged out (') + res.cookie_count + ' cookies)';
+      $el('cookieInput').value = '';
+      await loadData();
+    } catch (err) {
+      msg.className = 'modal-msg err';
+      msg.textContent = err.message;
+    } finally {
+      $el('cm-save').disabled = false;
+    }
+  };
+
+  window.ytTriggerImport = function() { const i = $el('histFile'); i.value = ''; i.click(); };
+  window.ytHandleImportFile = async function(e) {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const msg = $el('toolsMsg');
+    try {
+      const parsed = JSON.parse(await f.text());
+      const res = await wsCall({ type: 'ha_youtube_kit/import_history', history: parsed });
+      msg.className = 'modal-msg ok';
+      msg.textContent = 'Imported: +' + res.added + ' (skipped ' + res.skipped + ')';
+      await loadData();
+    } catch (err) {
+      msg.className = 'modal-msg err';
+      msg.textContent = err.message;
+    }
+  };
+  window.ytExportHistory = async function() {
+    try {
+      const res = await wsCall({ type: 'ha_youtube_kit/export_history' });
+      const blob = new Blob([JSON.stringify(res.history || {}, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'yt_history.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch (err) {
+      $el('toolsMsg').className = 'modal-msg err';
+      $el('toolsMsg').textContent = err.message;
+    }
+  };
+
+  window.__ytKitInit = async function() {
+    applyTheme();
+    applyI18n();
+    await loadData();
+  };
+  window.__ytKitInit();
+})();
+</script>
+</body>
+</html>

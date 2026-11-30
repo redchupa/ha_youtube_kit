@@ -1,0 +1,86 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "YouTube Watch Kit 설정",
+        "description": "Netscape 형식의 cookies.txt 내용을 바로 붙여넣거나, 비워두고 완료 후 사이드바 패널에서 파일을 업로드할 수 있습니다.",
+        "data": {
+          "cookies_text": "YouTube cookies.txt 내용 (선택)",
+          "scan_interval": "시청 기록 확인 주기 (초)",
+          "fetch_recommended": "추천 영상 수집",
+          "scan_all_channels": "모든 채널 수집 (브랜드 채널 포함)",
+          "notify_cookie_invalid": "쿠키 만료 시 Repairs 알림 생성"
+        }
+      },
+      "reauth_confirm": {
+        "title": "YouTube 쿠키 갱신",
+        "description": "YouTube 로그인 세션이 만료되었습니다. 새 Netscape cookies.txt 내용을 붙여넣어 주세요.",
+        "data": {
+          "cookies_text": "YouTube cookies.txt 내용"
+        }
+      }
+    },
+    "error": {
+      "invalid_cookies": "올바른 Netscape cookies.txt 형식이 아니거나 로그인 쿠키가 없습니다."
+    },
+    "abort": {
+      "already_configured": "YouTube Watch Kit이 이미 설정되어 있습니다.",
+      "reauth_successful": "YouTube 쿠키가 정상적으로 갱신되었습니다."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "YouTube Watch Kit 옵션",
+        "description": "쿠키 칸을 비워두면 기존 세션이 유지됩니다. 사이드바 패널에서 cookies.txt 파일을 직접 업로드할 수도 있습니다.",
+        "data": {
+          "cookies_text": "새 YouTube cookies.txt 내용 (비워두면 유지)",
+          "scan_interval": "시청 기록 확인 주기 (초)",
+          "duplicate_minutes": "중복 기록 방지 시간 (분)",
+          "fetch_recommended": "추천 영상 수집",
+          "scan_interval_recommended": "추천 영상 갱신 주기 (초)",
+          "scan_all_channels": "모든 채널 수집 (브랜드 채널 포함)",
+          "notify_cookie_invalid": "쿠키 만료 시 Repairs 알림 생성"
+        }
+      }
+    },
+    "error": {
+      "invalid_cookies": "올바른 Netscape cookies.txt 형식이 아니거나 로그인 쿠키가 없습니다."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_watched": {
+        "name": "최근 시청 영상"
+      },
+      "today_watched": {
+        "name": "오늘 시청 수"
+      },
+      "monthly_watched": {
+        "name": "이번 달 시청 수"
+      },
+      "subscriptions": {
+        "name": "구독 채널 수"
+      },
+      "recommended": {
+        "name": "추천 영상"
+      }
+    },
+    "binary_sensor": {
+      "cookies_valid": {
+        "name": "쿠키 유효 상태"
+      }
+    },
+    "button": {
+      "refresh_recommended": {
+        "name": "추천 영상 새로고침"
+      }
+    }
+  },
+  "issues": {
+    "cookie_invalid": {
+      "title": "YouTube 쿠키 업데이트 필요",
+      "description": "YouTube 세션이 유효하지 않습니다 ({reason}). 사이드바의 YouTube Watch Kit 패널에서 [쿠키 업데이트]로 새 cookies.txt를 등록해 주세요."
+    }
+  }
+}
