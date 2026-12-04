@@ -1,3 +1,5 @@
 {
-  "name": "YouTube Watch Kit"
+  "name": "YouTube Watch Kit",
+  "homeassistant": "2024.12.0",
+  "render_readme": true
 }
