@@ -82,5 +82,10 @@
       "title": "YouTube cookies require update",
       "description": "YouTube session is invalid ({reason}). Open YouTube Watch Kit in the sidebar and click Update Cookies to upload fresh Netscape cookies."
     }
+  },
+  "exceptions": {
+    "recommended_cooldown": {
+      "message": "推荐视频刚刚刷新过。请在 {seconds} 秒后重试。"
+    }
   }
 }

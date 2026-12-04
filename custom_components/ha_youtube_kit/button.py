@@ -4,6 +4,7 @@ from __future__ import annotations
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -36,4 +37,10 @@ class RefreshRecommendedButton(
         self._attr_device_info = build_device_info(entry)
 
     async def async_press(self) -> None:
-        await self.coordinator.async_refresh_recommended()
+        result = await self.coordinator.async_refresh_recommended()
+        if result.get("cooldown"):
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="recommended_cooldown",
+                translation_placeholders={"seconds": str(result.get("retry_after", 0))},
+            )

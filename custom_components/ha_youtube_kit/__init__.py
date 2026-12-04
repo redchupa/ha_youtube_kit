@@ -35,7 +35,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     async_register_websocket_commands(hass)
-    await async_register_webhook(hass, entry.data[CONF_WEBHOOK_ID], coordinator)
+    wh_id = entry.data[CONF_WEBHOOK_ID]
+    await async_register_webhook(hass, wh_id, coordinator)
+    entry.async_on_unload(lambda: async_unregister_webhook(hass, wh_id))
     await async_setup_panel(hass)
 
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
@@ -51,10 +53,6 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry cleanly."""
-    wh_id = entry.data.get(CONF_WEBHOOK_ID)
-    if wh_id:
-        async_unregister_webhook(hass, wh_id)
-
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
         hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)

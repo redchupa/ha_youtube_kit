@@ -7,10 +7,11 @@ import time
 from datetime import datetime, timedelta
 from typing import Any
 
+import requests
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -65,6 +66,7 @@ class YouTubeWatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._last_manual_refresh_recommended: float = 0.0
         self._last_cookie_recovery: float = 0.0
         self._repair_active: bool = False
+        self._reauth_started: bool = False
 
         self._apply_options_from_entry()
         scan_sec = max(MIN_SCAN_INTERVAL, self.scan_interval)
@@ -212,9 +214,27 @@ class YouTubeWatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_update_data(self) -> dict[str, Any]:
         now_dt = dt_util.now()
-        snapshot = await self.hass.async_add_executor_job(self._sync_poll, now_dt)
+        try:
+            snapshot = await self.hass.async_add_executor_job(self._sync_poll, now_dt)
+        except (requests.exceptions.RequestException, OSError, ValueError) as err:
+            raise UpdateFailed(f"YouTube poll failed: {type(err).__name__}") from err
         self._sync_repair_issue(snapshot["cookies_valid"], snapshot["cookie_problem"])
+        self._sync_reauth(snapshot["cookies_valid"], snapshot["cookie_problem"])
         return snapshot
+
+    def _sync_reauth(self, cookies_valid: bool, problem: str | None) -> None:
+        """Start a reauth flow once when cookies are missing or logged out.
+
+        Polling keeps running (no ConfigEntryAuthFailed) so the automatic
+        cookie recovery can still fix a logged-out session on its own; the
+        reauth card is just the user-facing way to paste fresh cookies.
+        """
+        if cookies_valid or problem is None:
+            self._reauth_started = False
+            return
+        if not self._reauth_started:
+            self._reauth_started = True
+            self.entry.async_start_reauth(self.hass)
 
     def _sync_repair_issue(self, cookies_valid: bool, problem: str | None) -> None:
         if cookies_valid or not self.notify_cookie_invalid or problem is None:
@@ -250,6 +270,7 @@ class YouTubeWatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         count = await self.hass.async_add_executor_job(_apply)
         snapshot = await self.hass.async_add_executor_job(self._build_snapshot, now_dt)
         self._sync_repair_issue(snapshot["cookies_valid"], snapshot["cookie_problem"])
+        self._sync_reauth(snapshot["cookies_valid"], snapshot["cookie_problem"])
         self.async_set_updated_data(snapshot)
         return {
             "cookie_count": count,

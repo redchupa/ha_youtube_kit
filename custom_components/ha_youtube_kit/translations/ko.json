@@ -82,5 +82,10 @@
       "title": "YouTube 쿠키 업데이트 필요",
       "description": "YouTube 세션이 유효하지 않습니다 ({reason}). 사이드바의 YouTube Watch Kit 패널에서 [쿠키 업데이트]로 새 cookies.txt를 등록해 주세요."
     }
+  },
+  "exceptions": {
+    "recommended_cooldown": {
+      "message": "추천 영상을 방금 새로고침했습니다. {seconds}초 후에 다시 시도하세요."
+    }
   }
 }
