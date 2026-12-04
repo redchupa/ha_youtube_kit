@@ -23,6 +23,7 @@ from .const import (
     CONF_COOKIES_TEXT,
     CONF_DUPLICATE_MINUTES,
     CONF_FETCH_RECOMMENDED,
+    CONF_ADMIN_ONLY,
     CONF_NOTIFY_COOKIE_INVALID,
     CONF_SCAN_ALL_CHANNELS,
     CONF_SCAN_INTERVAL,
@@ -250,6 +251,7 @@ class YouTubeWatchKitOptionsFlow(config_entries.OptionsFlow):
                             CONF_NOTIFY_COOKIE_INVALID, DEFAULT_NOTIFY_COOKIE_INVALID
                         )
                     ),
+                    CONF_ADMIN_ONLY: bool(user_input.get(CONF_ADMIN_ONLY, False)),
                 }
                 res = self.async_create_entry(title="", data=new_options)
                 if ed and "coordinator" in ed:
@@ -315,6 +317,10 @@ class YouTubeWatchKitOptionsFlow(config_entries.OptionsFlow):
                         default=bool(
                             _cur(CONF_NOTIFY_COOKIE_INVALID, DEFAULT_NOTIFY_COOKIE_INVALID)
                         ),
+                    ): BooleanSelector(),
+                    vol.Optional(
+                        CONF_ADMIN_ONLY,
+                        default=bool(_cur(CONF_ADMIN_ONLY, False)),
                     ): BooleanSelector(),
                 }
             ),

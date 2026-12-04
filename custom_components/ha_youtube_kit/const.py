@@ -1,7 +1,7 @@
 """Constants for YouTube Watch Kit."""
 
 DOMAIN = "ha_youtube_kit"
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 
 # Config / Option keys
 CONF_COOKIES_TEXT = "cookies_text"
@@ -11,6 +11,7 @@ CONF_FETCH_RECOMMENDED = "fetch_recommended"
 CONF_SCAN_INTERVAL_RECOMMENDED = "scan_interval_recommended"
 CONF_SCAN_ALL_CHANNELS = "scan_all_channels"
 CONF_NOTIFY_COOKIE_INVALID = "notify_cookie_invalid"
+CONF_ADMIN_ONLY = "admin_only"
 CONF_WEBHOOK_ID = "webhook_id"
 
 # Defaults & anti-abuse bounds

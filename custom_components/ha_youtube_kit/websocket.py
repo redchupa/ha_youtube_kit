@@ -38,6 +38,9 @@ async def ws_get_state(
     if coord is None:
         connection.send_error(msg["id"], "not_loaded", "YouTube Watch Kit is not loaded.")
         return
+    if coord.admin_only and not (connection.user and connection.user.is_admin):
+        connection.send_error(msg["id"], "unauthorized", "Administrators only.")
+        return
     data = dict(coord.data or {})
     data["version"] = VERSION
     data["is_admin"] = bool(connection.user and connection.user.is_admin)
@@ -65,6 +68,9 @@ async def ws_upload_cookies(
     if coord is None:
         connection.send_error(msg["id"], "not_loaded", "YouTube Watch Kit is not loaded.")
         return
+    if coord.admin_only and not (connection.user and connection.user.is_admin):
+        connection.send_error(msg["id"], "unauthorized", "Administrators only.")
+        return
     try:
         result = await coord.async_replace_cookies(msg["cookies"])
     except CookieFileError as err:
@@ -87,6 +93,9 @@ async def ws_refresh_recommended(
     if coord is None:
         connection.send_error(msg["id"], "not_loaded", "YouTube Watch Kit is not loaded.")
         return
+    if coord.admin_only and not (connection.user and connection.user.is_admin):
+        connection.send_error(msg["id"], "unauthorized", "Administrators only.")
+        return
     result = await coord.async_refresh_recommended()
     connection.send_result(msg["id"], result)
 
@@ -108,6 +117,9 @@ async def ws_import_history(
     if coord is None:
         connection.send_error(msg["id"], "not_loaded", "YouTube Watch Kit is not loaded.")
         return
+    if coord.admin_only and not (connection.user and connection.user.is_admin):
+        connection.send_error(msg["id"], "unauthorized", "Administrators only.")
+        return
     try:
         res = await coord.async_import_history(msg["history"])
     except ValueError as err:
@@ -127,6 +139,9 @@ async def ws_export_history(
     coord = _get_coordinator(hass)
     if coord is None:
         connection.send_error(msg["id"], "not_loaded", "YouTube Watch Kit is not loaded.")
+        return
+    if coord.admin_only and not (connection.user and connection.user.is_admin):
+        connection.send_error(msg["id"], "unauthorized", "Administrators only.")
         return
     history = await coord.async_export_history()
     connection.send_result(msg["id"], {"history": history})

@@ -38,7 +38,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     wh_id = entry.data[CONF_WEBHOOK_ID]
     await async_register_webhook(hass, wh_id, coordinator)
     entry.async_on_unload(lambda: async_unregister_webhook(hass, wh_id))
-    await async_setup_panel(hass)
+    await async_setup_panel(hass, require_admin=coordinator.admin_only)
 
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
@@ -47,8 +47,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
     ed = hass.data.get(DOMAIN, {}).get(entry.entry_id)
     if ed and "coordinator" in ed:
-        ed["coordinator"].apply_updated_options()
-        await ed["coordinator"].async_request_refresh()
+        coordinator = ed["coordinator"]
+        coordinator.apply_updated_options()
+        # Re-register the panel so a changed admin-only setting applies now.
+        await async_remove_panel(hass)
+        await async_setup_panel(hass, require_admin=coordinator.admin_only)
+        await coordinator.async_request_refresh()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

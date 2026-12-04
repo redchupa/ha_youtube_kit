@@ -17,7 +17,7 @@ _PANEL_KEY = f"{DOMAIN}_panel"
 _STATIC_KEY = f"{DOMAIN}_static_registered"
 
 
-async def async_setup_panel(hass: HomeAssistant) -> None:
+async def async_setup_panel(hass: HomeAssistant, *, require_admin: bool = False) -> None:
     if hass.data.get(_PANEL_KEY):
         return
 
@@ -36,7 +36,7 @@ async def async_setup_panel(hass: HomeAssistant) -> None:
         sidebar_icon=PANEL_ICON,
         frontend_url_path=PANEL_URL,
         js_url=f"/ha_youtube_kit_panel/js/panel.js?v={VERSION}",
-        require_admin=False,
+        require_admin=require_admin,
     )
     hass.data[_PANEL_KEY] = True
 

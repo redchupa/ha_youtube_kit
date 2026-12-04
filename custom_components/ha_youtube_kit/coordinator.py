@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 from .const import (
     CONF_DUPLICATE_MINUTES,
     CONF_FETCH_RECOMMENDED,
+    CONF_ADMIN_ONLY,
     CONF_NOTIFY_COOKIE_INVALID,
     CONF_SCAN_ALL_CHANNELS,
     CONF_SCAN_INTERVAL,
@@ -102,6 +103,7 @@ class YouTubeWatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.notify_cookie_invalid = bool(
             self._opt(CONF_NOTIFY_COOKIE_INVALID, DEFAULT_NOTIFY_COOKIE_INVALID)
         )
+        self.admin_only = bool(self._opt(CONF_ADMIN_ONLY, False))
         self.fetcher.scan_all_channels = self.scan_all_channels
 
     def apply_updated_options(self) -> None:
