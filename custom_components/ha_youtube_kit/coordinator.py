@@ -274,10 +274,14 @@ class YouTubeWatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._sync_repair_issue(snapshot["cookies_valid"], snapshot["cookie_problem"])
         self._sync_reauth(snapshot["cookies_valid"], snapshot["cookie_problem"])
         self.async_set_updated_data(snapshot)
+        # Report cookie state from the snapshot built in the executor:
+        # fetcher.cookie_problem() takes the CookieManager lock (held by
+        # executor threads during YouTube requests), so it must never run
+        # on the event loop.
         return {
             "cookie_count": count,
-            "cookies_valid": self.fetcher.cookies_valid,
-            "cookie_problem": self.fetcher.cookie_problem(),
+            "cookies_valid": snapshot["cookies_valid"],
+            "cookie_problem": snapshot["cookie_problem"],
         }
 
     async def async_refresh_recommended(self) -> dict[str, Any]:

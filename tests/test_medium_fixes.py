@@ -100,3 +100,35 @@ async def test_refresh_button_raises_during_cooldown() -> None:
         await btn.async_press()
     assert err.value.translation_key == "recommended_cooldown"
     assert err.value.translation_placeholders == {"seconds": "321"}
+
+
+def test_replace_cookies_never_touches_cookie_manager_on_loop() -> None:
+    """async_replace_cookies must take cookie state from the executor snapshot.
+
+    fetcher.cookie_problem() acquires the CookieManager lock, which executor
+    threads hold for whole YouTube requests; calling it on the event loop
+    would stall Home Assistant while a poll is running.
+    """
+    import ast
+
+    tree = ast.parse((CC / "coordinator.py").read_text(encoding="utf-8"))
+    fn = next(
+        n
+        for n in ast.walk(tree)
+        if isinstance(n, ast.AsyncFunctionDef) and n.name == "async_replace_cookies"
+    )
+    # Collect calls made directly in the coroutine body (not in nested sync
+    # helpers such as _apply, which run in the executor).
+    nested = {
+        id(sub)
+        for inner in ast.walk(fn)
+        if isinstance(inner, ast.FunctionDef)
+        for sub in ast.walk(inner)
+    }
+    loop_calls = [
+        ast.unparse(n.func)
+        for n in ast.walk(fn)
+        if isinstance(n, ast.Call) and id(n) not in nested
+    ]
+    assert not any("cookie_problem" in c for c in loop_calls)
+    assert not any(c.startswith("self.fetcher.cookies.") for c in loop_calls)
