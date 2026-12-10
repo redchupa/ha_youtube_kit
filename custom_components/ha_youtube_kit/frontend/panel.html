@@ -668,10 +668,13 @@
   window.ytOpenCookieModal = function() {
     $el('cookieInput').value = '';
     $el('cookieMsg').textContent = '';
-    const m = state.cookie_maintenance || {};
-    $el('cookieMeta').textContent = m.cookie_count ? ('Stored cookies: ' + m.cookie_count + (m.last_rotate_message ? ' · rotate: ' + m.last_rotate_message : '')) : '';
+    renderCookieMeta();
     $el('cookieModal').classList.add('open');
   };
+  function renderCookieMeta() {
+    const m = state.cookie_maintenance || {};
+    $el('cookieMeta').textContent = m.cookie_count ? ('Stored cookies: ' + m.cookie_count + (m.last_rotate_message ? ' · rotate: ' + m.last_rotate_message : '')) : '';
+  }
   window.ytOpenToolsModal = function() {
     $el('toolsMsg').textContent = '';
     $el('toolsModal').classList.add('open');
@@ -704,6 +707,9 @@
         : (L().loggedOutHint || I18N.en.loggedOutHint) + ' (' + res.cookie_count + ' cookies)';
       $el('cookieInput').value = '';
       await loadData();
+      renderCookieMeta();
+      // Subscriptions / recommendations are fetched in the background.
+      setTimeout(loadData, 15000);
     } catch (err) {
       msg.className = 'modal-msg err';
       msg.textContent = err.message;
@@ -747,6 +753,12 @@
     applyTheme();
     applyI18n();
     await loadData();
+    // Keep the panel current while it is open (data changes on every poll).
+    if (!window.__ytKitRefreshTimer) {
+      window.__ytKitRefreshTimer = setInterval(function() {
+        if (document.visibilityState === 'visible' && document.body.contains(window.__ytKitPanel)) loadData();
+      }, 60000);
+    }
   };
   window.__ytKitInit();
 })();

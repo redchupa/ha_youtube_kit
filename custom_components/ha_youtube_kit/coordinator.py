@@ -280,6 +280,12 @@ class YouTubeWatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._sync_repair_issue(snapshot["cookies_valid"], snapshot["cookie_problem"])
         self._sync_reauth(snapshot["cookies_valid"], snapshot["cookie_problem"])
         self.async_set_updated_data(snapshot)
+        if snapshot["cookies_valid"]:
+            # Load subscriptions and recommendations right away instead of
+            # waiting for the next poll (their throttles were reset above).
+            self.entry.async_create_background_task(
+                self.hass, self.async_request_refresh(), f"{DOMAIN}_refresh_after_cookies"
+            )
         # Report cookie state from the snapshot built in the executor:
         # fetcher.cookie_problem() takes the CookieManager lock (held by
         # executor threads during YouTube requests), so it must never run
