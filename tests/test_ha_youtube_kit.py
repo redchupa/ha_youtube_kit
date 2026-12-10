@@ -29,6 +29,14 @@ EXPECTED_TRANSLATIONS = [
 
 
 def _load_mod(name: str, filename: str):
+    # Package stub so relative imports inside the module (e.g. ``.pacing``) resolve.
+    pkg = name.rpartition(".")[0]
+    if pkg and pkg not in sys.modules:
+        import types
+
+        stub = types.ModuleType(pkg)
+        stub.__path__ = [str(COMP_DIR)]
+        sys.modules[pkg] = stub
     spec = importlib.util.spec_from_file_location(name, COMP_DIR / filename)
     mod = importlib.util.module_from_spec(spec)
     assert spec and spec.loader
