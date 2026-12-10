@@ -29,7 +29,7 @@ Runs directly inside Home Assistant without requiring a separate Docker add-on o
 
 1. Click the MY HACS badge above or add `https://github.com/redchupa/ha_youtube_kit` (Integration) in HACS, download, and restart Home Assistant.
 2. Go to Settings → Devices & Services → Add Integration and select `YouTube Watch Kit`.
-3. Open a private/incognito browser window, sign in to YouTube, export `youtube.com` cookies with `Get cookies.txt LOCALLY`, and close the incognito window immediately.
+3. Open a **Firefox** private window, sign in to YouTube, export `youtube.com` cookies with `Get cookies.txt LOCALLY`, and close the window without signing out. Chrome/Edge on Windows bind Google sessions to the PC (DBSC), so their cookies cannot be refreshed by Home Assistant and expire within hours.
 4. Open `YouTube Watch Kit` from the sidebar and click `Update Cookies` to upload or paste your cookies file.
 
 ## Security & Rate Limiting
