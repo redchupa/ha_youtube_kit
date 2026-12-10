@@ -21,6 +21,7 @@ Runs directly inside Home Assistant without requiring a separate Docker add-on o
 - Automatic cookie rotation roughly every 10 minutes, plus Home Assistant Repairs warning and native Reauth flow if a session expires.
 - Native entities: `sensor` (last watched, today count, monthly count, subscriptions, recommended), `binary_sensor` (cookies valid), and `button` (refresh recommended with a 10-minute cooldown).
 - One-click import of `yt_history.json` from the legacy `youtube_monitoring_addon` without duplicates.
+- **Do not share one cookie file with the add-on.** Both rotate the same Google session (RotateCookies), so one of them gets logged out. Stop the add-on after migrating, or export a separate Incognito session for this integration.
 - Optional real-time Userscript ingest via a native Home Assistant webhook ([docs/userscript.example.js](docs/userscript.example.js)).
 - Supports 10 languages (English, Korean, Japanese, Chinese, German, French, Spanish, Portuguese, Italian, Dutch).
 
