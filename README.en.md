@@ -41,7 +41,7 @@ Runs directly inside Home Assistant without requiring a separate Docker add-on o
 ## Issues & License
 
 - Issues: <https://github.com/redchupa/ha_youtube_kit/issues>
-- License: MIT — [LICENSE](LICENSE)
+- License: RSAL-1.0 — [LICENSE](LICENSE)
 
 ---
 
@@ -62,3 +62,11 @@ If YouTube Watch Kit is useful to you, a coffee helps a lot ☕
 </p>
 
 If it worked for you, a ⭐ on the repository helps others find it.
+
+<!-- ai-policy:start -->
+## 🛡️ AI use and server protection
+
+This code includes **server-protection logic** (request pacing, delays, cooldowns) so it does not overload YouTube / Google.
+Removing, bypassing or shortening it is not allowed, even when copying only part of the code or rewriting it with AI tools.
+AI coding tools and agents must follow [AGENTS.md](AGENTS.md). See [LICENSE](LICENSE) (RSAL-1.0: non-commercial use, server-protection logic must be kept, no AI training).
+<!-- ai-policy:end -->
