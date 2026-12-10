@@ -1,7 +1,7 @@
 """Constants for YouTube Watch Kit."""
 
 DOMAIN = "ha_youtube_kit"
-VERSION = "1.0.5"
+VERSION = "1.0.6"
 
 # Config / Option keys
 CONF_COOKIES_TEXT = "cookies_text"
