@@ -267,6 +267,12 @@ class YouTubeWatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._last_subs_fetch = 0.0
             self._last_recommended_fetch = 0.0
             self.fetcher.fetch_history()
+            if self.fetcher.logged_out_detected:
+                # A stale __Secure-*PSIDTS makes YouTube answer as logged out
+                # even though the session is still valid: refresh it once.
+                if self.fetcher.rotate_cookies(force=True) is not False:
+                    time.sleep(2.0)
+                    self.fetcher.fetch_history()
             return count
 
         count = await self.hass.async_add_executor_job(_apply)

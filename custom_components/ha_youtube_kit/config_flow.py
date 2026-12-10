@@ -47,8 +47,10 @@ from .const import (
 )
 from .cookie_manager import CookieFileError, CookieManager, parse_cookie_text
 
-_PASSWORD_SELECTOR = TextSelector(
-    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+# cookies.txt is multi-line: a single-line (password) input drops the line
+# breaks and glues every cookie into one unparsable line.
+_COOKIES_SELECTOR = TextSelector(
+    TextSelectorConfig(type=TextSelectorType.TEXT, multiline=True)
 )
 
 
@@ -118,7 +120,7 @@ class YouTubeWatchKitConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="user",
             data_schema=vol.Schema(
                 {
-                    vol.Optional(CONF_COOKIES_TEXT): _PASSWORD_SELECTOR,
+                    vol.Optional(CONF_COOKIES_TEXT): _COOKIES_SELECTOR,
                     vol.Optional(
                         CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL
                     ): NumberSelector(
@@ -179,7 +181,7 @@ class YouTubeWatchKitConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="reauth_confirm",
             data_schema=vol.Schema(
-                {vol.Required(CONF_COOKIES_TEXT): _PASSWORD_SELECTOR}
+                {vol.Required(CONF_COOKIES_TEXT): _COOKIES_SELECTOR}
             ),
             errors=errors,
         )
@@ -262,7 +264,7 @@ class YouTubeWatchKitOptionsFlow(config_entries.OptionsFlow):
             step_id="init",
             data_schema=vol.Schema(
                 {
-                    vol.Optional(CONF_COOKIES_TEXT): _PASSWORD_SELECTOR,
+                    vol.Optional(CONF_COOKIES_TEXT): _COOKIES_SELECTOR,
                     vol.Optional(
                         CONF_SCAN_INTERVAL,
                         default=int(_cur(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)),
