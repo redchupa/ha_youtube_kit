@@ -116,6 +116,9 @@ class YouTubeHistoryFetcher:
 
     def _apply_login_state(self, html: str) -> bool | None:
         state = detect_logged_in(html)
+        if self.cookies.revoked:
+            # Google deleted the login cookies: don't trust a stale page.
+            state = False
         if state is False:
             if self.cookies_valid or not self.logged_out_detected:
                 _LOGGER.warning("YouTube responded as logged out; cookies may have expired")
@@ -129,6 +132,8 @@ class YouTubeHistoryFetcher:
     def cookie_problem(self) -> str | None:
         if self.cookies.session() is None:
             return "missing"
+        if self.cookies.revoked:
+            return "revoked"
         if self.logged_out_detected:
             return "logged_out"
         return None

@@ -233,7 +233,9 @@ class CookieManager:
         self._saved_snapshot: frozenset | None = None
         self._load_error: str | None = None
         self._auth_backup: dict[tuple[str, str, str], Any] = {}
-        self._lost_warned: frozenset[str] = frozenset()
+        # Login cookies Google deleted via Set-Cookie (server-side sign-out).
+        self.revoked_names: frozenset[str] = frozenset()
+        self.revoked_at: float = 0.0
         self.last_rotate_at: float = 0.0
         self.last_rotate_ok: bool | None = None
         self.last_rotate_message: str = ""
@@ -283,6 +285,8 @@ class CookieManager:
         if len(jar) == 0:
             return self._fail(mtime, "Cookies file is empty")
         self._load_error = None
+        self.revoked_names = frozenset()
+        self.revoked_at = 0.0
         if not self.last_rotate_at:
             self.last_rotate_at = self._read_rotate_stamp()
 
@@ -306,11 +310,19 @@ class CookieManager:
             return self._session
 
     def save_if_changed(self) -> bool:
-        """Atomically persist updated response cookies if changed."""
+        """Atomically persist updated response cookies if changed.
+
+        If Google deleted the login cookies (server-side sign-out), the
+        session is over: record it and keep the last good file on disk
+        instead of saving a jar without login cookies. The deleted cookies
+        are not put back (older versions did, which only hid the sign-out
+        for hours behind "logged out" retries).
+        """
         with self.lock:
             if self._jar is None:
                 return False
-            self._restore_lost_auth()
+            if self._detect_revoked():
+                return False
             snap = _snapshot(self._jar)
             if snap == self._saved_snapshot:
                 return False
@@ -326,19 +338,29 @@ class CookieManager:
             if c.name in AUTH_COOKIE_NAMES
         }
 
-    def _restore_lost_auth(self) -> None:
+    def _detect_revoked(self) -> bool:
+        """Return True once Google has deleted the stored login cookies."""
         assert self._jar is not None
+        if self.revoked_names:
+            return True
         present = {(c.domain, c.path, c.name) for c in self._jar}
-        lost = [key for key in self._auth_backup if key not in present]
-        for key in lost:
-            self._jar.set_cookie(copy.copy(self._auth_backup[key]))
-        names = frozenset(name for (_d, _p, name) in lost)
-        if names and names != self._lost_warned:
-            _LOGGER.warning(
-                "Preserved login cookies after transient server clear (%s)",
-                ", ".join(sorted(names)),
-            )
-        self._lost_warned = names
+        names = frozenset(
+            name for (d, p, name) in self._auth_backup if (d, p, name) not in present
+        )
+        if not names:
+            return False
+        self.revoked_names = names
+        self.revoked_at = time.time()
+        _LOGGER.warning(
+            "Google deleted the YouTube login cookies (%s): the session was signed "
+            "out on Google's side. Upload fresh cookies from the sidebar panel",
+            ", ".join(sorted(names)),
+        )
+        return True
+
+    @property
+    def revoked(self) -> bool:
+        return bool(self.revoked_names)
 
     def _write_jar(self, jar: MozillaCookieJar) -> None:
         directory = os.path.dirname(os.path.abspath(self.path)) or "."
@@ -408,7 +430,7 @@ class CookieManager:
             if not force and now - self.last_rotate_at < ROTATE_MIN_GAP_SEC:
                 return None
             session = self.session()
-            if session is None or not self.has_auth_cookies():
+            if session is None or self.revoked or not self.has_auth_cookies():
                 return None
             self.last_rotate_at = now
             # Persist so a Home Assistant restart doesn't rotate again at once
@@ -464,4 +486,5 @@ class CookieManager:
                 "last_rotate_ok": self.last_rotate_ok,
                 "last_rotate_message": self.last_rotate_message,
                 "last_saved_at": int(self.last_saved_at) or None,
+                "revoked_at": int(self.revoked_at) or None,
             }
