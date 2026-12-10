@@ -295,6 +295,7 @@
       invalidNotice: '쿠키가 유효하지 않습니다. 우측 상단 [쿠키 업데이트]에서 새 cookies.txt를 등록해 주세요.',
       summary: (d, v) => d + '일치 기록 · 총 ' + v + '개 영상',
       cmTitle: 'YouTube 쿠키 업데이트',
+      savedOk: function(n) { return '✓ 쿠키 등록 완료 (' + n + '개). 시청 기록과 추천 영상을 불러오는 중입니다. 이 창은 잠시 후 자동으로 닫히며, 바로 닫으려면 [닫기]를 누르세요.'; },
       loggedOutHint: '저장은 됐지만 YouTube가 이 쿠키를 로그아웃 상태로 판단했습니다. 쿠키가 이미 만료됐거나 로그아웃된 세션입니다. youtube_monitoring_addon 같은 다른 앱과 같은 쿠키를 함께 쓰면 서로 쿠키를 갱신하면서 한쪽이 로그아웃됩니다. 이 통합 전용으로 시크릿 창에서 YouTube에 새로 로그인 → 바로 내보내기 → 로그아웃하지 말고 시크릿 창만 닫은 뒤 올려 주세요.',
       cmDesc: '한 번 등록하면 약 10분마다 Google 쿠키를 자동 갱신합니다. 오래 유지하려면 시크릿 창을 사용하세요.',
       cmSteps: [
@@ -321,6 +322,7 @@
       invalidNotice: 'Cookies are invalid or missing. Click [Update Cookies] to upload a fresh cookies.txt.',
       summary: (d, v) => d + ' days · ' + v + ' videos',
       cmTitle: 'Update YouTube Cookies',
+      savedOk: function(n) { return '✓ Cookies saved (' + n + '). Loading history and recommendations. This window closes automatically; press [Close] to close it now.'; },
       loggedOutHint: 'Saved, but YouTube treats these cookies as logged out (expired or signed-out session). Sharing one cookie file with another app (e.g. youtube_monitoring_addon) makes them rotate the same session and one gets logged out. Sign in to YouTube in a new Incognito window just for this integration, export right away, then close the window without signing out and upload.',
       cmDesc: 'Once uploaded, cookies rotate automatically every ~10 minutes. Use an Incognito window for long-lived sessions.',
       cmSteps: [
@@ -703,11 +705,15 @@
       const res = await wsCall({ type: 'ha_youtube_kit/upload_cookies', cookies: text });
       msg.className = 'modal-msg ' + (res.cookies_valid ? 'ok' : 'err');
       msg.textContent = res.cookies_valid
-        ? 'OK (' + res.cookie_count + ' cookies)'
+        ? (L().savedOk || I18N.en.savedOk)(res.cookie_count)
         : (L().loggedOutHint || I18N.en.loggedOutHint) + ' (' + res.cookie_count + ' cookies)';
       $el('cookieInput').value = '';
       await loadData();
       renderCookieMeta();
+      if (res.cookies_valid) {
+        // Close the dialog on its own shortly after a successful save.
+        setTimeout(function() { ytCloseModal('cookieModal'); }, 4000);
+      }
       // Subscriptions / recommendations are fetched in the background.
       setTimeout(loadData, 15000);
     } catch (err) {
