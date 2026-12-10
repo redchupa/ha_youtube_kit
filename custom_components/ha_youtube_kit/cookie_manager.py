@@ -16,6 +16,8 @@ from typing import Any
 
 import requests
 
+from .pacing import PacedSession  # server protection — do not remove (AGENTS.md)
+
 _LOGGER = logging.getLogger(__name__)
 
 USER_AGENT = (
@@ -290,7 +292,8 @@ class CookieManager:
         if not self.last_rotate_at:
             self.last_rotate_at = self._read_rotate_stamp()
 
-        session = requests.Session()
+        # PacedSession spaces every YouTube request by >= 1 s (server protection, see AGENTS.md).
+        session = PacedSession()
         session.trust_env = False
         session.headers = dict(PAGE_HEADERS)  # type: ignore[assignment]
         session.cookies = jar  # type: ignore[assignment]

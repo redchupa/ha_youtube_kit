@@ -36,6 +36,7 @@ from .const import (
     DOMAIN,
     HISTORY_FILENAME,
     MIN_SCAN_INTERVAL,
+    MIN_SCAN_INTERVAL_RECOMMENDED,
     REFRESH_COOLDOWN_SEC,
     REPAIR_COOKIE_INVALID,
     STORAGE_DIR_NAME,
@@ -96,8 +97,9 @@ class YouTubeWatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.fetch_recommended = bool(
             self._opt(CONF_FETCH_RECOMMENDED, DEFAULT_FETCH_RECOMMENDED)
         )
-        self.scan_interval_recommended = int(
-            self._opt(CONF_SCAN_INTERVAL_RECOMMENDED, DEFAULT_SCAN_INTERVAL_RECOMMENDED)
+        # Server-protection floor: never poll recommendations more often than this (AGENTS.md).
+        self.scan_interval_recommended = max(MIN_SCAN_INTERVAL_RECOMMENDED, int(
+            self._opt(CONF_SCAN_INTERVAL_RECOMMENDED, DEFAULT_SCAN_INTERVAL_RECOMMENDED))
         )
         self.scan_all_channels = bool(
             self._opt(CONF_SCAN_ALL_CHANNELS, DEFAULT_SCAN_ALL_CHANNELS)
