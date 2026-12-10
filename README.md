@@ -21,6 +21,7 @@ YouTube 시청 기록, 구독 채널, 월별 구독 변동, 추천 영상을 Hom
 - 약 10분마다 쿠키를 자동 갱신하고, 세션이 만료되면 Home Assistant Repairs 알림과 재인증 플로우로 안내합니다.
 - `sensor`(최근 시청 영상, 오늘/이번 달 시청 수, 구독 채널 수, 추천 영상), `binary_sensor`(쿠키 유효 여부), `button`(추천 영상 수동 새로고침, 10분 쿨다운 적용) 엔티티를 기본 생성합니다.
 - 기존 `youtube_monitoring_addon`에서 쓰던 `yt_history.json`을 패널의 백업/이전 메뉴에서 중복 없이 그대로 불러올 수 있습니다.
+- **애드온과 같은 쿠키를 함께 쓰지 마세요.** 두 프로그램이 같은 Google 세션의 쿠키를 각자 갱신(RotateCookies)하면 한쪽이 로그아웃 처리됩니다. 이전이 끝나면 애드온을 중지하거나, 이 통합용 쿠키는 시크릿 창에서 따로 로그인해 내보내세요.
 - 선택 기능으로 브라우저 Userscript([docs/userscript.example.js](docs/userscript.example.js))를 Home Assistant 웹훅에 연결해 실시간 시청 기록을 전송할 수 있습니다.
 - 10개 언어(한국어, 영어, 일본어, 중국어, 독일어, 프랑스어, 스페인어, 포르투갈어, 이탈리아어, 네덜란드어)를 지원합니다.
 
