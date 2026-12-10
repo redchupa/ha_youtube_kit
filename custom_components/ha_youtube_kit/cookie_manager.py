@@ -193,6 +193,11 @@ def parse_cookie_text(text: str) -> MozillaCookieJar:
         cookies, bad = _parse_netscape(text)
 
     if not cookies:
+        if "\n" not in text and text.count("\t") >= 12:
+            raise CookieFileError(
+                "The line breaks of cookies.txt were lost (pasted into a single-line "
+                "field). Upload the file from the YouTube Watch Kit sidebar panel."
+            )
         if bad:
             raise CookieFileError(
                 f"Could not read the YouTube cookie lines ({bad} malformed). "

@@ -62,7 +62,8 @@ def test_translations_10_languages_parity() -> None:
 
 def test_security_config_flow_reauth_and_no_pii() -> None:
     cf = (COMP_DIR / "config_flow.py").read_text(encoding="utf-8")
-    assert "TextSelectorType.PASSWORD" in cf
+    # cookies.txt needs a multi-line field (a password input drops line breaks)
+    assert "multiline=True" in cf
     assert "async_step_reauth" in cf
     assert "default=current_cookies" not in cf
     diag = (COMP_DIR / "diagnostics.py").read_text(encoding="utf-8")
@@ -201,3 +202,10 @@ def test_cookie_parser_errors_are_specific() -> None:
         cm_mod.parse_cookie_text(".youtube.com\tTRUE\t/\tTRUE\t1999999999\tPREF\tx\n")
     with pytest.raises(cm_mod.CookieFileError, match="No youtube.com"):
         cm_mod.parse_cookie_text(".example.com\tTRUE\t/\tTRUE\t1\tA\tb\n")
+
+
+def test_cookie_parser_explains_lost_line_breaks() -> None:
+    cm_mod = _load_mod("ha_youtube_kit.cookie_manager", "cookie_manager.py")
+    line = ".youtube.com\tTRUE\t/\tTRUE\t1999999999\tSID\tredacted"
+    with pytest.raises(cm_mod.CookieFileError, match="line breaks"):
+        cm_mod.parse_cookie_text("# Netscape HTTP Cookie File" + line + line + line)

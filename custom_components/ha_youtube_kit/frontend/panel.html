@@ -295,6 +295,7 @@
       invalidNotice: '쿠키가 유효하지 않습니다. 우측 상단 [쿠키 업데이트]에서 새 cookies.txt를 등록해 주세요.',
       summary: (d, v) => d + '일치 기록 · 총 ' + v + '개 영상',
       cmTitle: 'YouTube 쿠키 업데이트',
+      loggedOutHint: '저장은 됐지만 YouTube가 이 쿠키를 로그아웃 상태로 판단했습니다. 쿠키가 이미 만료됐거나 로그아웃된 세션입니다. 시크릿 창에서 YouTube에 로그인 → 바로 내보내기 → 로그아웃하지 말고 시크릿 창만 닫은 뒤 다시 올려 주세요.',
       cmDesc: '한 번 등록하면 약 10분마다 Google 쿠키를 자동 갱신합니다. 오래 유지하려면 시크릿 창을 사용하세요.',
       cmSteps: [
         '브라우저 시크릿 창을 열고 YouTube에 로그인합니다.',
@@ -320,6 +321,7 @@
       invalidNotice: 'Cookies are invalid or missing. Click [Update Cookies] to upload a fresh cookies.txt.',
       summary: (d, v) => d + ' days · ' + v + ' videos',
       cmTitle: 'Update YouTube Cookies',
+      loggedOutHint: 'Saved, but YouTube treats these cookies as logged out (expired or signed-out session). Sign in to YouTube in an Incognito window, export right away, then close the window without signing out and upload again.',
       cmDesc: 'Once uploaded, cookies rotate automatically every ~10 minutes. Use an Incognito window for long-lived sessions.',
       cmSteps: [
         'Open a browser Incognito/Private window and sign in to YouTube.',
@@ -697,7 +699,9 @@
     try {
       const res = await wsCall({ type: 'ha_youtube_kit/upload_cookies', cookies: text });
       msg.className = 'modal-msg ' + (res.cookies_valid ? 'ok' : 'err');
-      msg.textContent = (res.cookies_valid ? 'OK (' : 'Saved but logged out (') + res.cookie_count + ' cookies)';
+      msg.textContent = res.cookies_valid
+        ? 'OK (' + res.cookie_count + ' cookies)'
+        : (L().loggedOutHint || I18N.en.loggedOutHint) + ' (' + res.cookie_count + ' cookies)';
       $el('cookieInput').value = '';
       await loadData();
     } catch (err) {
