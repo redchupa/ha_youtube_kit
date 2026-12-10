@@ -24,6 +24,10 @@ from .const import (
     CONF_DUPLICATE_MINUTES,
     CONF_FETCH_RECOMMENDED,
     CONF_ADMIN_ONLY,
+    CONF_COOKIE_ROTATE_MINUTES,
+    DEFAULT_COOKIE_ROTATE_MINUTES,
+    MAX_COOKIE_ROTATE_MINUTES,
+    MIN_COOKIE_ROTATE_MINUTES,
     CONF_NOTIFY_COOKIE_INVALID,
     CONF_SCAN_ALL_CHANNELS,
     CONF_SCAN_INTERVAL,
@@ -254,6 +258,11 @@ class YouTubeWatchKitOptionsFlow(config_entries.OptionsFlow):
                         )
                     ),
                     CONF_ADMIN_ONLY: bool(user_input.get(CONF_ADMIN_ONLY, False)),
+                    CONF_COOKIE_ROTATE_MINUTES: int(
+                        user_input.get(
+                            CONF_COOKIE_ROTATE_MINUTES, DEFAULT_COOKIE_ROTATE_MINUTES
+                        )
+                    ),
                 }
                 res = self.async_create_entry(title="", data=new_options)
                 if ed and "coordinator" in ed:
@@ -320,6 +329,20 @@ class YouTubeWatchKitOptionsFlow(config_entries.OptionsFlow):
                             _cur(CONF_NOTIFY_COOKIE_INVALID, DEFAULT_NOTIFY_COOKIE_INVALID)
                         ),
                     ): BooleanSelector(),
+                    vol.Optional(
+                        CONF_COOKIE_ROTATE_MINUTES,
+                        default=int(
+                            _cur(CONF_COOKIE_ROTATE_MINUTES, DEFAULT_COOKIE_ROTATE_MINUTES)
+                        ),
+                    ): NumberSelector(
+                        NumberSelectorConfig(
+                            min=MIN_COOKIE_ROTATE_MINUTES,
+                            max=MAX_COOKIE_ROTATE_MINUTES,
+                            step=1,
+                            mode=NumberSelectorMode.BOX,
+                            unit_of_measurement="min",
+                        )
+                    ),
                     vol.Optional(
                         CONF_ADMIN_ONLY,
                         default=bool(_cur(CONF_ADMIN_ONLY, False)),

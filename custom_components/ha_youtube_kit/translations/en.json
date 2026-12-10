@@ -41,7 +41,8 @@
           "scan_interval_recommended": "Recommended videos refresh interval (seconds)",
           "scan_all_channels": "Scan all channels (including brand accounts)",
           "notify_cookie_invalid": "Create Repair alert when cookies expire",
-          "admin_only": "Show the sidebar panel and its data to administrators only (entity states stay visible as usual)"
+          "admin_only": "Show the sidebar panel and its data to administrators only (entity states stay visible as usual)",
+          "cookie_rotate_minutes": "Refresh Google cookies every N minutes (0 = never; Home Assistant won't call RotateCookies)"
         }
       }
     },

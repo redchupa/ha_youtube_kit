@@ -41,7 +41,8 @@
           "scan_interval_recommended": "Recommended videos refresh interval (seconds)",
           "scan_all_channels": "Scan all channels (including brand accounts)",
           "notify_cookie_invalid": "Create Repair alert when cookies expire",
-          "admin_only": "仅向管理员显示侧边栏面板及其数据（实体状态仍照常可见）"
+          "admin_only": "仅向管理员显示侧边栏面板及其数据（实体状态仍照常可见）",
+          "cookie_rotate_minutes": "Google Cookie 自动刷新间隔（分钟，0 = 不刷新）"
         }
       }
     },
