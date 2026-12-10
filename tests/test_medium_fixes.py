@@ -146,3 +146,11 @@ def test_panel_script_only_references_existing_element_ids() -> None:
     ids = set(re.findall(r'id="([^"]+)"', html))
     used = set(re.findall(r"\$el\('([^']+)'\)", html))
     assert used <= ids, f"missing element ids: {sorted(used - ids)}"
+
+
+def test_valid_cookies_abort_pending_reauth_flow() -> None:
+    pytest.importorskip("homeassistant")
+    _, coord = _bare_coordinator()
+    coord.entry.async_get_active_flows.return_value = [{"flow_id": "abc"}]
+    coord._sync_reauth(True, None)
+    coord.hass.config_entries.flow.async_abort.assert_called_once_with("abc")
