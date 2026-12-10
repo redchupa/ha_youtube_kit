@@ -5,12 +5,13 @@ Never logs raw cookie values.
 from __future__ import annotations
 
 import copy
+import json
 import logging
 import os
 import tempfile
 import threading
 import time
-from http.cookiejar import LoadError, MozillaCookieJar
+from http.cookiejar import Cookie, MozillaCookieJar
 from typing import Any
 
 import requests
@@ -38,7 +39,8 @@ ROTATE_MIN_GAP_SEC = 60
 
 AUTH_COOKIE_NAMES = ("SID", "__Secure-1PSID", "__Secure-3PSID", "SAPISID", "LOGIN_INFO")
 ALLOWED_DOMAIN_SUFFIXES = ("youtube.com", "google.com")
-MAX_UPLOAD_BYTES = 1_000_000
+# Below Home Assistant's 4 MiB WebSocket message limit.
+MAX_UPLOAD_BYTES = 3_000_000
 
 
 class CookieFileError(ValueError):
@@ -54,55 +56,163 @@ def _snapshot(jar: MozillaCookieJar) -> frozenset[tuple[str, str, str, str | Non
     return frozenset((c.domain, c.path, c.name, c.value) for c in jar)
 
 
-def parse_cookie_text(text: str) -> MozillaCookieJar:
-    """Validate Netscape cookies.txt text and return filtered MozillaCookieJar."""
-    if not isinstance(text, str) or not text.strip():
-        raise CookieFileError("Cookie content is empty.")
-    if len(text.encode("utf-8")) > MAX_UPLOAD_BYTES:
-        raise CookieFileError("Cookie file exceeds 1MB limit.")
-    text = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
-    first = text.split("\n", 1)[0]
-    if "HTTP Cookie File" not in first:
-        text = NETSCAPE_HEADER + text
+def _make_cookie(
+    domain: str,
+    path: str,
+    secure: bool,
+    expires: Any,
+    name: str,
+    value: str,
+    http_only: bool = False,
+) -> Cookie:
+    domain = domain.strip()
+    initial_dot = domain.startswith(".")
+    try:
+        exp = int(float(expires)) if expires not in (None, "", "0", 0) else None
+    except (TypeError, ValueError):
+        exp = None
+    if exp is not None and exp <= 0:
+        exp = None
+    rest = {"HttpOnly": ""} if http_only else {}
+    return Cookie(
+        0, name, value, None, False,
+        domain, initial_dot, initial_dot,
+        path or "/", False,
+        bool(secure), exp, exp is None,
+        None, None, rest,
+    )
 
-    for line in text.split("\n")[1:]:
+
+def _split_netscape_line(line: str) -> list[str] | None:
+    parts = line.split("\t")
+    if len(parts) == 7:
+        return parts
+    if len(parts) > 7:
+        # Extra trailing columns (some exporters) or tabs inside the value.
+        return parts[:6] + ["\t".join(parts[6:]).rstrip("\t")]
+    # Tabs turned into spaces by copy & paste.
+    parts = line.split(None, 6)
+    if len(parts) == 7:
+        return parts
+    if len(parts) == 6:
+        # Cookie with an empty value.
+        return parts + [""]
+    return None
+
+
+def _parse_netscape(text: str) -> tuple[list[Cookie], int]:
+    cookies: list[Cookie] = []
+    bad = 0
+    for raw in text.split("\n"):
+        line = raw.strip("\r")
+        http_only = False
         if line.startswith("#HttpOnly_"):
             line = line[len("#HttpOnly_"):]
+            http_only = True
         elif not line.strip() or line.lstrip().startswith(("#", "$")):
             continue
-        if len(line.split("\t")) != 7:
-            raise CookieFileError(
-                "Invalid Netscape cookies.txt format. Export with 'Get cookies.txt LOCALLY'."
+        parts = _split_netscape_line(line.strip())
+        if parts is None:
+            first = line.strip().split(None, 1)[0] if line.strip() else ""
+            if _domain_ok(first):
+                bad += 1
+            continue
+        domain, _flag, path, secure, expires, name, value = parts
+        if not _domain_ok(domain):
+            continue
+        if not name:
+            bad += 1
+            continue
+        cookies.append(
+            _make_cookie(
+                domain, path, secure.strip().upper() == "TRUE", expires.strip(),
+                name.strip(), value.strip(), http_only,
             )
-
-    fd, tmp = tempfile.mkstemp(suffix=".txt")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(text)
-        jar = MozillaCookieJar(tmp)
-        try:
-            jar.load(ignore_discard=True, ignore_expires=True)
-        except (LoadError, OSError, ValueError) as err:
-            raise CookieFileError(
-                "Invalid Netscape cookies.txt format. Export with 'Get cookies.txt LOCALLY'."
-            ) from err
-    finally:
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
-
-    yt = [c for c in jar if _domain_ok(c.domain)]
-    if not yt:
-        raise CookieFileError("No youtube.com cookies found. Export cookies from YouTube.")
-    if not any(c.name in AUTH_COOKIE_NAMES for c in yt):
-        raise CookieFileError(
-            "Missing login cookies (SID / __Secure-1PSID). Sign in to YouTube before exporting."
         )
-    # Strip unrelated third-party domains before storing
-    for c in list(jar):
-        if not _domain_ok(c.domain):
-            jar.clear(c.domain, c.path, c.name)
+    return cookies, bad
+
+
+def _parse_json(text: str) -> tuple[list[Cookie], int]:
+    try:
+        data = json.loads(text)
+    except ValueError as err:
+        raise CookieFileError(
+            "Cookie JSON could not be parsed. Export cookies.txt (Netscape) "
+            "or JSON from a cookie extension."
+        ) from err
+    if isinstance(data, dict):
+        data = data.get("cookies", [])
+    if not isinstance(data, list):
+        raise CookieFileError("Cookie JSON must be a list of cookies.")
+    cookies: list[Cookie] = []
+    bad = 0
+    for item in data:
+        if not isinstance(item, dict):
+            bad += 1
+            continue
+        domain = str(item.get("domain") or item.get("host") or "")
+        name = str(item.get("name") or "")
+        if not _domain_ok(domain):
+            continue
+        if not name:
+            bad += 1
+            continue
+        if item.get("hostOnly") is False and not domain.startswith("."):
+            domain = "." + domain
+        expires = item.get("expirationDate", item.get("expires", item.get("expiry")))
+        if item.get("session") is True:
+            expires = None
+        cookies.append(
+            _make_cookie(
+                domain, str(item.get("path") or "/"), bool(item.get("secure")),
+                expires, name, str(item.get("value") or ""), bool(item.get("httpOnly")),
+            )
+        )
+    return cookies, bad
+
+
+def parse_cookie_text(text: str) -> MozillaCookieJar:
+    """Validate cookies.txt (Netscape) or cookie JSON and return a filtered jar.
+
+    Only youtube.com / google.com cookies are kept; lines for other domains are
+    ignored even if they are malformed, so "export all cookies" files work.
+    """
+    if not isinstance(text, str) or not text.strip():
+        raise CookieFileError("Cookie content is empty.")
+    size = len(text.encode("utf-8"))
+    if size > MAX_UPLOAD_BYTES:
+        raise CookieFileError(
+            f"Cookie file is too large ({size // 1024} KB, limit "
+            f"{MAX_UPLOAD_BYTES // 1024} KB). Export only youtube.com cookies."
+        )
+    text = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n").strip()
+
+    if text[:1] in "[{":
+        cookies, bad = _parse_json(text)
+    else:
+        cookies, bad = _parse_netscape(text)
+
+    if not cookies:
+        if bad:
+            raise CookieFileError(
+                f"Could not read the YouTube cookie lines ({bad} malformed). "
+                "Each line needs 7 tab-separated fields: domain, flag, path, "
+                "secure, expiry, name, value."
+            )
+        raise CookieFileError(
+            "No youtube.com / google.com cookies found. Export cookies while on youtube.com."
+        )
+    if not any(c.name in AUTH_COOKIE_NAMES for c in cookies):
+        raise CookieFileError(
+            f"Found {len(cookies)} YouTube cookies but no login cookies "
+            "(SID / __Secure-1PSID / __Secure-3PSID / SAPISID / LOGIN_INFO). "
+            "Sign in to YouTube before exporting."
+        )
+    if bad:
+        _LOGGER.debug("Skipped %d malformed YouTube cookie lines", bad)
+    jar = MozillaCookieJar()
+    for c in cookies:
+        jar.set_cookie(c)
     return jar
 
 

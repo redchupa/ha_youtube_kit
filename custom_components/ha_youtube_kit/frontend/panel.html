@@ -682,8 +682,14 @@
   };
 
   window.ytSaveCookies = async function() {
-    const text = ($el('cookieInput').value || '').trim();
+    let text = ($el('cookieInput').value || '').trim();
     const msg = $el('cookieMsg');
+    // "Export all cookies" files can be several MB: send only YouTube/Google
+    // lines so the upload stays well under the WebSocket message limit.
+    if (text && text[0] !== '[' && text[0] !== '{') {
+      const keep = /^(#HttpOnly_)?\.?([a-z0-9-]+\.)*(youtube|google)\.com\s/i;
+      text = text.split(/\r?\n/).filter(function(l) { return keep.test(l); }).join('\n') || text;
+    }
     if (!text) { msg.className = 'modal-msg err'; msg.textContent = 'Empty cookies'; return; }
     $el('cm-save').disabled = true;
     msg.className = 'modal-msg';

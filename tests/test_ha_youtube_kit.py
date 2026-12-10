@@ -6,6 +6,8 @@ import importlib.util
 import json
 import re
 import sys
+
+import pytest
 from datetime import datetime
 from pathlib import Path
 
@@ -149,3 +151,53 @@ def test_storage_history_import_and_mass_drop_guard(tmp_path: Path) -> None:
     ch5 = [{"channel_name": f"Ch{i}"} for i in range(5)]
     changes = store.update_subscriptions(ch5, ["default"], now)
     assert changes == {}
+
+
+def test_cookie_parser_accepts_real_world_exports(tmp_path: Path) -> None:
+    cm_mod = _load_mod("ha_youtube_kit.cookie_manager", "cookie_manager.py")
+    # Mixed export: CRLF, BOM, flag/dot mismatch, float expiry, #HttpOnly_,
+    # empty value, malformed unrelated domain lines, a space-separated line.
+    txt = (
+        "﻿# Netscape HTTP Cookie File\r\n"
+        "# This is a generated file! Do not edit.\r\n\r\n"
+        "www.youtube.com\tTRUE\t/\tTRUE\t1999999999.5\tPREF\tf6=40000000\r\n"
+        "#HttpOnly_.youtube.com\tTRUE\t/\tTRUE\t1999999999\t__Secure-1PSID\tabc.def\r\n"
+        ".youtube.com\tTRUE\t/\tFALSE\t0\tEMPTY\t\r\n"
+        ".google.com TRUE / TRUE 1999999999 SID sid value with spaces\r\n"
+        "broken.example.org\tonly-three\tfields\r\n"
+        ".example.com\tTRUE\t/\tTRUE\t1999999999\tTRACK\tignored\r\n"
+    )
+    jar = cm_mod.parse_cookie_text(txt)
+    names = {c.name for c in jar}
+    assert {"PREF", "__Secure-1PSID", "EMPTY", "SID"} <= names
+    assert "TRACK" not in names
+    sid = next(c for c in jar if c.name == "SID")
+    assert sid.value == "sid value with spaces"
+
+    mgr = cm_mod.CookieManager(str(tmp_path / "cookies.txt"))
+    assert mgr.replace_from_text(txt) == len(jar)
+    assert mgr.has_auth_cookies() is True  # file written and reloaded by MozillaCookieJar
+
+
+def test_cookie_parser_accepts_json_export() -> None:
+    import json
+
+    cm_mod = _load_mod("ha_youtube_kit.cookie_manager", "cookie_manager.py")
+    data = [
+        {"domain": ".youtube.com", "hostOnly": False, "name": "LOGIN_INFO", "value": "x",
+         "path": "/", "secure": True, "httpOnly": True, "expirationDate": 1999999999.25},
+        {"domain": "youtube.com", "hostOnly": False, "name": "VISITOR_INFO1_LIVE", "value": "y",
+         "path": "/", "secure": True, "session": True},
+        {"domain": ".example.com", "name": "X", "value": "z"},
+    ]
+    jar = cm_mod.parse_cookie_text(json.dumps(data))
+    assert {c.name for c in jar} == {"LOGIN_INFO", "VISITOR_INFO1_LIVE"}
+    assert all(c.domain.startswith(".") for c in jar)
+
+
+def test_cookie_parser_errors_are_specific() -> None:
+    cm_mod = _load_mod("ha_youtube_kit.cookie_manager", "cookie_manager.py")
+    with pytest.raises(cm_mod.CookieFileError, match="no login cookies"):
+        cm_mod.parse_cookie_text(".youtube.com\tTRUE\t/\tTRUE\t1999999999\tPREF\tx\n")
+    with pytest.raises(cm_mod.CookieFileError, match="No youtube.com"):
+        cm_mod.parse_cookie_text(".example.com\tTRUE\t/\tTRUE\t1\tA\tb\n")
