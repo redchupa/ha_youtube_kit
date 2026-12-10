@@ -54,7 +54,7 @@ YouTube 시청 기록, 구독 채널, 월별 구독 변동, 추천 영상을 Hom
 ## 문의 및 라이선스
 
 - 버그 제보 및 문의: <https://github.com/redchupa/ha_youtube_kit/issues>
-- 라이선스: MIT License — [LICENSE](LICENSE)
+- 라이선스: RSAL-1.0 — [LICENSE](LICENSE)
 
 ---
 
@@ -82,3 +82,11 @@ YouTube 시청 기록, 구독 채널, 월별 구독 변동, 추천 영상을 Hom
 </p>
 
 도움이 되셨다면 저장소 우측 상단 ⭐ Star도 한 번 눌러 주세요.
+
+<!-- ai-policy:start -->
+## 🛡️ AI 사용 및 서버 보호 정책
+
+이 저장소의 코드는 **YouTube / Google** 서버에 부담을 주지 않도록 요청 간격·대기·쿨다운 같은 **서버 보호 로직**을 포함하고 있습니다.
+코드를 일부만 가져가거나 AI 도구로 재작성하더라도 이 로직을 제거·우회·단축하는 것은 허용되지 않습니다.
+AI 코딩 도구와 에이전트는 [AGENTS.md](AGENTS.md)의 규칙을 따라야 합니다. 재사용 조건은 [LICENSE](LICENSE)(RSAL-1.0: 비상업 사용, 서버 보호 로직 유지 의무, AI 학습 금지)를 확인하세요.
+<!-- ai-policy:end -->
