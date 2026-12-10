@@ -239,6 +239,24 @@ class CookieManager:
         self.last_rotate_message: str = ""
         self.last_saved_at: float = 0.0
 
+    @property
+    def _stamp_path(self) -> str:
+        return self.path + ".rotated"
+
+    def _read_rotate_stamp(self) -> float:
+        try:
+            with open(self._stamp_path, encoding="utf-8") as handle:
+                return float(handle.read().strip() or 0)
+        except (OSError, ValueError):
+            return 0.0
+
+    def _write_rotate_stamp(self, ts: float) -> None:
+        try:
+            with open(self._stamp_path, "w", encoding="utf-8") as handle:
+                handle.write(str(int(ts)))
+        except OSError:
+            pass
+
     def _file_mtime(self) -> int | None:
         try:
             return os.stat(self.path).st_mtime_ns
@@ -265,6 +283,8 @@ class CookieManager:
         if len(jar) == 0:
             return self._fail(mtime, "Cookies file is empty")
         self._load_error = None
+        if not self.last_rotate_at:
+            self.last_rotate_at = self._read_rotate_stamp()
 
         session = requests.Session()
         session.trust_env = False
@@ -345,7 +365,15 @@ class CookieManager:
         """Validate and replace cookies.txt atomically with 0600 permissions."""
         jar = parse_cookie_text(text)
         with self.lock:
+            if os.path.exists(self.path):
+                try:
+                    with open(self.path, "rb") as src, open(self.path + ".bak", "wb") as dst:
+                        dst.write(src.read())
+                    os.chmod(self.path + ".bak", 0o600)
+                except OSError as err:
+                    _LOGGER.debug("Cookie backup failed: %s", type(err).__name__)
             self._write_jar(jar)
+            self._write_rotate_stamp(0)
             self._session = None
             self._loaded_mtime = None
             self.last_rotate_at = 0.0
@@ -383,6 +411,9 @@ class CookieManager:
             if session is None or not self.has_auth_cookies():
                 return None
             self.last_rotate_at = now
+            # Persist so a Home Assistant restart doesn't rotate again at once
+            # (every restart used to trigger an immediate RotateCookies call).
+            self._write_rotate_stamp(now)
             try:
                 try:
                     session.get(ROTATE_PAGE_URL, timeout=10)
@@ -412,6 +443,11 @@ class CookieManager:
                 self.last_rotate_message = "ok" + (" (updated)" if changed else "")
                 return True
             if status in (401, 403):
+                if self.last_rotate_ok is not False:
+                    _LOGGER.warning(
+                        "Google cookie rotation rejected (HTTP %s); the YouTube session "
+                        "is no longer accepted", status
+                    )
                 self.last_rotate_ok = False
                 self.last_rotate_message = f"HTTP {status}"
                 return False

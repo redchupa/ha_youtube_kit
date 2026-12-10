@@ -209,3 +209,15 @@ def test_cookie_parser_explains_lost_line_breaks() -> None:
     line = ".youtube.com\tTRUE\t/\tTRUE\t1999999999\tSID\tredacted"
     with pytest.raises(cm_mod.CookieFileError, match="line breaks"):
         cm_mod.parse_cookie_text("# Netscape HTTP Cookie File" + line + line + line)
+
+
+def test_rotation_time_survives_restart(tmp_path: Path) -> None:
+    cm_mod = _load_mod("ha_youtube_kit.cookie_manager", "cookie_manager.py")
+    txt = ".youtube.com\tTRUE\t/\tTRUE\t1999999999\tSID\tredacted\n"
+    path = str(tmp_path / "cookies.txt")
+    mgr = cm_mod.CookieManager(path)
+    mgr.replace_from_text(txt)
+    mgr._write_rotate_stamp(1_700_000_000)
+    restarted = cm_mod.CookieManager(path)
+    assert restarted.session() is not None
+    assert restarted.last_rotate_at == 1_700_000_000
