@@ -681,7 +681,10 @@
     $el('toolsMsg').textContent = '';
     $el('toolsModal').classList.add('open');
   };
-  window.ytCloseModal = function(id) { $el(id).classList.remove('open'); };
+  window.ytCloseModal = function(id) {
+    $el(id).classList.remove('open');
+    if (id === 'cookieModal') loadData();
+  };
 
   window.ytReadCookieFile = async function(e) {
     const f = e.target.files && e.target.files[0];
@@ -714,8 +717,9 @@
         // Close the dialog on its own shortly after a successful save.
         setTimeout(function() { ytCloseModal('cookieModal'); }, 4000);
       }
-      // Subscriptions / recommendations are fetched in the background.
-      setTimeout(loadData, 15000);
+      // History, subscriptions and recommendations are fetched in the
+      // background: re-read them a few times so no manual reload is needed.
+      [5000, 15000, 30000, 60000].forEach(function(ms) { setTimeout(loadData, ms); });
     } catch (err) {
       msg.className = 'modal-msg err';
       msg.textContent = err.message;
