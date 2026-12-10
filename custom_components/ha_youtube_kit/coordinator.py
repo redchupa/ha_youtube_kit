@@ -25,7 +25,8 @@ from .const import (
     CONF_SCAN_INTERVAL_RECOMMENDED,
     COOKIES_FILENAME,
     COOKIE_RECOVERY_RETRY_SEC,
-    COOKIE_ROTATE_INTERVAL_SEC,
+    CONF_COOKIE_ROTATE_MINUTES,
+    DEFAULT_COOKIE_ROTATE_MINUTES,
     DEFAULT_DUPLICATE_MINUTES,
     DEFAULT_FETCH_RECOMMENDED,
     DEFAULT_NOTIFY_COOKIE_INVALID,
@@ -105,6 +106,9 @@ class YouTubeWatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._opt(CONF_NOTIFY_COOKIE_INVALID, DEFAULT_NOTIFY_COOKIE_INVALID)
         )
         self.admin_only = bool(self._opt(CONF_ADMIN_ONLY, False))
+        self.cookie_rotate_sec = 60 * int(
+            self._opt(CONF_COOKIE_ROTATE_MINUTES, DEFAULT_COOKIE_ROTATE_MINUTES)
+        )
         self.fetcher.scan_all_channels = self.scan_all_channels
 
     def apply_updated_options(self) -> None:
@@ -118,10 +122,13 @@ class YouTubeWatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.fetcher.fetch_history()
 
         # Cookie rotation & recovery
+        rotate_on = self.cookie_rotate_sec > 0
         if self.fetcher.cookies_valid:
-            if now_ts - self.fetcher.cookies.last_rotate_at >= COOKIE_ROTATE_INTERVAL_SEC:
+            if rotate_on and (
+                now_ts - self.fetcher.cookies.last_rotate_at >= self.cookie_rotate_sec
+            ):
                 self.fetcher.rotate_cookies()
-        else:
+        elif rotate_on:
             problem = self.fetcher.cookie_problem()
             if (
                 problem == "logged_out"
@@ -275,6 +282,9 @@ class YouTubeWatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._last_subs_fetch = 0.0
             self._last_recommended_fetch = 0.0
             self.fetcher.fetch_history()
+            if self.cookie_rotate_sec <= 0:
+                # Cookie refresh is turned off in the options.
+                return count, None
             if self.fetcher.logged_out_detected:
                 # A stale __Secure-*PSIDTS makes YouTube answer as logged out
                 # even though the session is still valid: refresh it once.

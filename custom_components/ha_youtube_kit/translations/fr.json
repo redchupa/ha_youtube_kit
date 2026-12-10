@@ -41,7 +41,8 @@
           "scan_interval_recommended": "Recommended videos refresh interval (seconds)",
           "scan_all_channels": "Scan all channels (including brand accounts)",
           "notify_cookie_invalid": "Create Repair alert when cookies expire",
-          "admin_only": "Afficher le panneau latéral et ses données aux administrateurs uniquement (les états des entités restent visibles)"
+          "admin_only": "Afficher le panneau latéral et ses données aux administrateurs uniquement (les états des entités restent visibles)",
+          "cookie_rotate_minutes": "Renouveler les cookies Google toutes les N minutes (0 = jamais)"
         }
       }
     },

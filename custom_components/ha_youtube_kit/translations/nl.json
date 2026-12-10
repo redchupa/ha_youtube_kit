@@ -41,7 +41,8 @@
           "scan_interval_recommended": "Recommended videos refresh interval (seconds)",
           "scan_all_channels": "Scan all channels (including brand accounts)",
           "notify_cookie_invalid": "Create Repair alert when cookies expire",
-          "admin_only": "Zijbalkpaneel en de gegevens alleen aan beheerders tonen (entiteitsstatussen blijven zichtbaar)"
+          "admin_only": "Zijbalkpaneel en de gegevens alleen aan beheerders tonen (entiteitsstatussen blijven zichtbaar)",
+          "cookie_rotate_minutes": "Google-cookies elke N minuten vernieuwen (0 = nooit)"
         }
       }
     },
