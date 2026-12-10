@@ -132,3 +132,17 @@ def test_replace_cookies_never_touches_cookie_manager_on_loop() -> None:
     ]
     assert not any("cookie_problem" in c for c in loop_calls)
     assert not any(c.startswith("self.fetcher.cookies.") for c in loop_calls)
+
+
+def test_panel_script_only_references_existing_element_ids() -> None:
+    """A $el('missing') lookup throws during init and blanks the whole panel.
+
+    The header buttons (cookie upload, backup/import) stay hidden because
+    get_state never runs.
+    """
+    import re
+
+    html = (CC / "frontend" / "panel.html").read_text(encoding="utf-8")
+    ids = set(re.findall(r'id="([^"]+)"', html))
+    used = set(re.findall(r"\$el\('([^']+)'\)", html))
+    assert used <= ids, f"missing element ids: {sorted(used - ids)}"
