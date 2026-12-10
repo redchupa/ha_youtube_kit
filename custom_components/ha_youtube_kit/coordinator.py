@@ -281,9 +281,16 @@ class YouTubeWatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if self.fetcher.rotate_cookies(force=True) is not False:
                     time.sleep(2.0)
                     self.fetcher.fetch_history()
-            return count
+                return count, None
+            if not self.fetcher.cookies_valid:
+                return count, None
+            # Check right away that Google lets us refresh this session.
+            # Chrome on Windows binds Google sessions to the PC (DBSC): such
+            # cookies work for a few hours but RotateCookies is rejected, so
+            # the session is lost later. Tell the user now instead.
+            return count, self.fetcher.rotate_cookies(force=True)
 
-        count = await self.hass.async_add_executor_job(_apply)
+        count, rotate_ok = await self.hass.async_add_executor_job(_apply)
         snapshot = await self.hass.async_add_executor_job(self._build_snapshot, now_dt)
         self._sync_repair_issue(snapshot["cookies_valid"], snapshot["cookie_problem"])
         self._sync_reauth(snapshot["cookies_valid"], snapshot["cookie_problem"])
@@ -302,6 +309,7 @@ class YouTubeWatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "cookie_count": count,
             "cookies_valid": snapshot["cookies_valid"],
             "cookie_problem": snapshot["cookie_problem"],
+            "rotate_ok": rotate_ok,
         }
 
     async def async_refresh_recommended(self) -> dict[str, Any]:
