@@ -297,6 +297,7 @@
       cmTitle: 'YouTube 쿠키 업데이트',
       savedOk: function(n) { return '✓ 쿠키 등록 완료 (' + n + '개). 시청 기록과 추천 영상을 불러오는 중입니다. 이 창은 잠시 후 자동으로 닫히며, 바로 닫으려면 [닫기]를 누르세요.'; },
       loggedOutHint: '저장은 됐지만 YouTube가 이 쿠키를 로그아웃 상태로 판단했습니다. 쿠키가 이미 만료됐거나 로그아웃된 세션입니다. youtube_monitoring_addon 같은 다른 앱과 같은 쿠키를 함께 쓰면 서로 쿠키를 갱신하면서 한쪽이 로그아웃됩니다. 이 통합 전용으로 시크릿 창에서 YouTube에 새로 로그인 → 바로 내보내기 → 로그아웃하지 말고 시크릿 창만 닫은 뒤 올려 주세요.',
+      revokedNotice: function(t) { return 'Google이 ' + t + '에 이 YouTube 로그인 세션을 끊었습니다(로그인 쿠키 삭제). 여기를 눌러 새 쿠키를 올려 주세요.'; },
       boundHint: '⚠ 지금은 로그인되지만 Google이 이 쿠키의 자동 갱신을 거부했습니다. Windows용 크롬은 로그인 세션을 이 PC에만 묶어 두기 때문에(기기 바인딩), 크롬에서 내보낸 쿠키는 몇 시간 뒤 끊깁니다. Firefox 사생활 보호 창에서 YouTube에 로그인해 내보낸 쿠키를 올려 주세요.',
       cmDesc: '한 번 등록하면 약 10분마다 Google 쿠키를 자동 갱신합니다. Windows용 크롬에서 내보낸 쿠키는 PC에 묶여 있어 갱신이 안 되니 Firefox를 사용하세요.',
       cmSteps: [
@@ -325,6 +326,7 @@
       cmTitle: 'Update YouTube Cookies',
       savedOk: function(n) { return '✓ Cookies saved (' + n + '). Loading history and recommendations. This window closes automatically; press [Close] to close it now.'; },
       loggedOutHint: 'Saved, but YouTube treats these cookies as logged out (expired or signed-out session). Sharing one cookie file with another app (e.g. youtube_monitoring_addon) makes them rotate the same session and one gets logged out. Sign in to YouTube in a new Incognito window just for this integration, export right away, then close the window without signing out and upload.',
+      revokedNotice: function(t) { return 'Google signed this YouTube session out at ' + t + ' (login cookies deleted). Click here to upload fresh cookies.'; },
       boundHint: '⚠ Signed in for now, but Google rejected refreshing these cookies. Chrome on Windows binds Google sessions to the PC (device-bound sessions), so cookies exported from it stop working after a few hours. Sign in to YouTube in a Firefox private window, export, and upload those cookies.',
       cmDesc: 'Once uploaded, cookies rotate automatically every ~10 minutes. Cookies exported from Chrome on Windows are bound to that PC and cannot be refreshed: use Firefox.',
       cmSteps: [
@@ -514,9 +516,19 @@
     const days = Object.keys(byDate).sort().reverse();
     const total = days.reduce(function(acc, d) { return acc + (byDate[d] || []).length; }, 0);
     const banner = $el('statusBanner');
+    const m = state.cookie_maintenance || {};
+    banner.onclick = null;
+    banner.style.cursor = '';
     if (!state.cookies_valid) {
       banner.className = 'banner err';
-      banner.textContent = t.invalidNotice;
+      banner.textContent = (state.cookie_problem === 'revoked' && m.revoked_at)
+        ? (t.revokedNotice || I18N.en.revokedNotice)(new Date(m.revoked_at * 1000).toLocaleString())
+        : t.invalidNotice;
+      if (state.is_admin) {
+        // One click from the warning straight to the upload dialog.
+        banner.onclick = function() { ytOpenCookieModal(); };
+        banner.style.cursor = 'pointer';
+      }
     } else {
       banner.className = 'banner ok';
       banner.textContent = t.summary(days.length, total);
