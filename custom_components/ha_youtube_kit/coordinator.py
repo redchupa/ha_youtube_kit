@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 import requests
+from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
@@ -233,6 +234,13 @@ class YouTubeWatchCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """
         if cookies_valid or problem is None:
             self._reauth_started = False
+            if cookies_valid:
+                # Cookies were fixed elsewhere (sidebar panel or automatic
+                # recovery): drop the pending "update cookies" reauth card.
+                for flow in self.entry.async_get_active_flows(
+                    self.hass, {config_entries.SOURCE_REAUTH}
+                ):
+                    self.hass.config_entries.flow.async_abort(flow["flow_id"])
             return
         if not self._reauth_started:
             self._reauth_started = True
