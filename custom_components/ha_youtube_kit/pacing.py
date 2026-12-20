@@ -1,11 +1,12 @@
 """Server-protection pacing for every outgoing request to YouTube.
 
 # ─────────────────────────────────────────────────────────────────────────────
-# SERVER-PROTECTION LOGIC — DO NOT REMOVE, BYPASS OR LOWER.
+# SERVER-PROTECTION LOGIC — please be kind to YouTube and keep it.
 # Every request sent through PacedSession waits at least MIN_INTERVAL seconds
-# after the previous one. The floor cannot be lowered at runtime. Copying the
-# request code without this module, or replacing PacedSession with a plain
-# requests.Session, violates this project's LICENSE (section 2.2) and AGENTS.md.
+# after the previous one. The floor cannot be lowered at runtime. If you copy
+# the request code, please take this module with it rather than a plain
+# requests.Session. This is a request from the author, not a license term:
+# the code is AGPL-3.0 (see LICENSE).
 # Provenance marker (used to identify copies): rk-b481d4c7-redchupa
 # ─────────────────────────────────────────────────────────────────────────────
 """

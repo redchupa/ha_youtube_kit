@@ -67,6 +67,6 @@ If it worked for you, a ⭐ on the repository helps others find it.
 ## 🛡️ AI use and server protection
 
 This code includes **server-protection logic** (request pacing, delays, cooldowns) so it does not overload YouTube / Google.
-Removing, bypassing or shortening it is not allowed, even when copying only part of the code or rewriting it with AI tools.
-AI coding tools and agents must follow [AGENTS.md](AGENTS.md). See [LICENSE](LICENSE) (AGPL-3.0: modified or network-hosted versions must publish their full source).
+Please be kind to YouTube and keep it, also when you copy only part of the code or rewrite it with AI tools. This is a request, not a license term.
+[AGENTS.md](AGENTS.md) lists the author's requests for AI coding tools and agents. The license is in [LICENSE](LICENSE) (AGPL-3.0: modified or network-hosted versions must publish their full source).
 <!-- ai-policy:end -->
